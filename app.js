@@ -298,8 +298,8 @@ var lang = "en";
     for (var i = 0; i < N; i++) {
       ringStars.push({
         a: (i / N) * Math.PI * 2 + (rnd() - .5) * .05,
-        lane: 1.025 + (rnd() - .5) * .03,
-        sp: (0.008 + rnd() * 0.02) * (rnd() < .5 ? 1 : -1),
+        lane: 1.032 + (rnd() - .5) * .016,
+        sp: 0.010 + rnd() * 0.014, /* one direction, gentle */
         s: (innerWidth < 700 ? 1.14 : .85) + rnd() * 1.55,
         o: .5 + rnd() * .5, tw: rnd() * 6.283,
         ox: 0, oy: 0, ovx: 0, ovy: 0
@@ -429,21 +429,22 @@ var lang = "en";
     var t = nowMs / 1000;
     for (var i = 0; i < ringStars.length; i++) {
       var st = ringStars[i];
-      st.a += st.sp * dt * (1 + (charge.on ? 2.2 : 0) + charge.burst * 9);
+      st.a += st.sp * dt * (1 + (charge.on ? 1.4 : 0) + charge.burst * 4);
       var hx = cx + Math.cos(st.a) * ringR * st.lane;
       var hy = cy + Math.sin(st.a) * ringR * st.lane;
       var px = hx + st.ox, py = hy + st.oy;
       /* flee the finger, spring home, damped: glide, never snap */
-      var fx = -st.ox * 4.5, fy = -st.oy * 4.5;
+      var fx = -st.ox * 2.6, fy = -st.oy * 2.6;
       var pdx = px - (cx + ssPointer.x), pdy = py - (cy + ssPointer.y);
       var pd2 = pdx * pdx + pdy * pdy, prad = ringR * 0.42;
       if (ssPointer.x > -9000 && pd2 < prad * prad) {
         var pd = Math.sqrt(pd2) || 0.01, pf = 1 - pd / prad;
-        fx += pdx / pd * pf * pf * 3400;
-        fy += pdy / pd * pf * pf * 3400;
+        fx += pdx / pd * pf * pf * 1700;
+        fy += pdy / pd * pf * pf * 1700;
       }
-      st.ovx = (st.ovx + fx * dt) * Math.exp(-dt * 6.3);
-      st.ovy = (st.ovy + fy * dt) * Math.exp(-dt * 6.3);
+      var damp = Math.exp(-dt * 4.2);
+      st.ovx = Math.max(-260, Math.min(260, (st.ovx + fx * dt) * damp));
+      st.ovy = Math.max(-260, Math.min(260, (st.ovy + fy * dt) * damp));
       st.ox += st.ovx * dt; st.oy += st.ovy * dt;
       var tw = .72 + .28 * Math.sin(t * 1.7 + st.tw);
       ringCtx.globalAlpha = Math.max(0, Math.min(1, st.o * tw * (1 + charge.burst * .6)));
@@ -603,12 +604,14 @@ var lang = "en";
   document.addEventListener("pointerdown", function () { lastTouch = Date.now(); });
   function frame(ts) {
     requestAnimationFrame(frame);
-    /* power: 60fps only during the plug-in burst, 30fps while charging,
-       12fps saver when idle and unplugged. Hidden tab: rAF pauses itself. */
+    /* smoothness first: ~60fps always, 30fps only in idle saver
+       (unplugged + untouched 45s). Hidden tab: rAF pauses itself. */
     var idleSaver = !charge.on && Date.now() - lastTouch > 45000;
-    var minGap = charge.burst > 0.02 ? 0 : idleSaver ? 80 : 32;
+    var minGap = idleSaver ? 32 : 15;
     if (ts - lastFrame < minGap) return;
-    var dt = Math.min(0.09, lastFrame ? (ts - lastFrame) / 1000 : 0.016);
+    var rawDt = Math.min(0.05, lastFrame ? (ts - lastFrame) / 1000 : 0.016);
+    frame._dt = frame._dt ? frame._dt + (rawDt - frame._dt) * 0.35 : rawDt;
+    var dt = frame._dt;
     lastFrame = ts;
     var now = new Date();
     updateClock();
