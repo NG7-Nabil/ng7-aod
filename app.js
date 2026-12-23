@@ -339,16 +339,16 @@ var lang = "en";
       ringCtx.lineWidth = 2;
       ringCtx.strokeStyle = "rgba(255,255,255,.10)";
       ringCtx.beginPath(); ringCtx.arc(cx, cy, R, 0, 6.2832); ringCtx.stroke();
-      var pulse = .78 + .22 * Math.sin(t * 2.6);
+      var pulse = .9 + .1 * Math.sin(t * 2.6);
       var grad = ringCtx.createLinearGradient(cx - R, cy, cx + R, cy);
       grad.addColorStop(0, "rgba(190,198,212," + (.75 * pulse) + ")");
       grad.addColorStop(.5, "rgba(255,255,255," + pulse + ")");
       grad.addColorStop(1, "rgba(215,220,230," + (.8 * pulse) + ")");
-      ringCtx.lineWidth = 3.5;
+      ringCtx.lineWidth = 5;
       ringCtx.lineCap = "round";
       ringCtx.strokeStyle = grad;
       ringCtx.shadowColor = "rgba(255,255,255,.85)";
-      ringCtx.shadowBlur = 10 + 14 * charge.burst;
+      ringCtx.shadowBlur = 18 + 18 * charge.burst;
       ringCtx.beginPath();
       ringCtx.arc(cx, cy, R, -Math.PI / 2,
         -Math.PI / 2 + Math.max(.004, charge.level) * Math.PI * 2);
@@ -531,10 +531,14 @@ var lang = "en";
     }).catch(function () { showToast("ما قدرت أبحث، تأكد من النت"); });
   }
   setTimeout(function () { hint.classList.add("gone"); }, 6000);
-  var tapCount = 0, tapTimer = null;
+  var tapCount = 0, tapTimer = null, downX = 0, downY = 0;
   document.addEventListener("pointerdown", function (e) {
     ssPointerPos(e);
     requestWake();
+    downX = e.clientX; downY = e.clientY;
+  });
+  document.addEventListener("pointerup", function (e) {
+    if (Math.abs(e.clientX - downX) + Math.abs(e.clientY - downY) > 14) return;
     tapCount++;
     clearTimeout(tapTimer);
     tapTimer = setTimeout(function () {
@@ -552,7 +556,16 @@ var lang = "en";
   document.addEventListener("pointerup", function () {
     setTimeout(function () { ssPointer.x = ssPointer.y = -9999; }, 1200);
   });
-  addEventListener("resize", function () { ssRect = null; ringResize(); }, { passive: true });
+  var resizeTimer = null;
+  addEventListener("resize", function () {
+    document.body.classList.add("resizing");
+    ssRect = null; ringResize();
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      document.body.classList.remove("resizing");
+      ssRect = null; ringResize();
+    }, 320);
+  }, { passive: true });
 
   /* install prompt */
   var deferredInstall = null;
