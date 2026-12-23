@@ -294,7 +294,7 @@ var lang = "en";
   (function makeRing() {
     var seed = 777;
     var rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-    var N = innerWidth < 700 ? 300 : 680;
+    var N = innerWidth < 700 ? 180 : 420; /* power: fewer sprites, same circle */
     for (var i = 0; i < N; i++) {
       ringStars.push({
         a: (i / N) * Math.PI * 2 + (rnd() - .5) * .05,
@@ -315,7 +315,7 @@ var lang = "en";
     charge.burst = 1; charge.burstAt = performance.now();
     shockwaves.push({ t0: performance.now() });
     setTimeout(function () { shockwaves.push({ t0: performance.now() }); }, 260);
-    for (var i = 0; i < 220; i++) {
+    for (var i = 0; i < 150; i++) {
       burstParts.push({
         a: Math.random() * Math.PI * 2,
         delay: Math.random() * 900,
@@ -348,7 +348,7 @@ var lang = "en";
       ringCtx.lineCap = "round";
       ringCtx.strokeStyle = grad;
       ringCtx.shadowColor = "rgba(255,255,255,.85)";
-      ringCtx.shadowBlur = 14 + 22 * charge.burst;
+      ringCtx.shadowBlur = 10 + 14 * charge.burst;
       ringCtx.beginPath();
       ringCtx.arc(cx, cy, R, -Math.PI / 2,
         -Math.PI / 2 + Math.max(.004, charge.level) * Math.PI * 2);
@@ -364,7 +364,7 @@ var lang = "en";
       ringCtx.beginPath(); ringCtx.arc(hx2, hy2, 16, 0, 6.2832); ringCtx.fill();
       /* continuous energy flow: sparks rise from the cable point
          at the bottom of the screen up into the dial */
-      if (Math.random() < .55 && flowParts.length < 90)
+      if (Math.random() < .35 && flowParts.length < 55)
         flowParts.push({ x: cx + (Math.random() - .5) * 46, y: innerHeight + 6,
           v: 260 + Math.random() * 340, s: .7 + Math.random() * 1.8,
           sway: Math.random() * 6.283 });
@@ -414,8 +414,6 @@ var lang = "en";
       ringCtx.beginPath(); ringCtx.moveTo(px2, py2); ringCtx.lineTo(bx, by); ringCtx.stroke();
       ringCtx.globalAlpha = Math.sin(Math.min(1, k) * Math.PI) * .95;
       ringCtx.fillStyle = "#fff";
-      ringCtx.shadowColor = "rgba(255,255,255,.9)";
-      ringCtx.shadowBlur = 8;
       ringCtx.beginPath(); ringCtx.arc(bx, by, bp.s / 2, 0, 6.2832); ringCtx.fill();
     }
     ringCtx.shadowBlur = 0;
@@ -546,22 +544,42 @@ var lang = "en";
   });
   addEventListener("appinstalled", function () { installBtn.hidden = true; });
 
-  if ("serviceWorker" in navigator)
-    navigator.serviceWorker.register("sw.js").catch(function () {});
+  if ("serviceWorker" in navigator) {
+    var refreshing = false;
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (refreshing) return;
+      refreshing = true;
+      location.reload(); /* new version took over: load it automatically */
+    });
+    navigator.serviceWorker.register("sw.js").then(function (reg) {
+      var check = function () { reg.update().catch(function () {}); };
+      setInterval(check, 15 * 60 * 1000);       /* every 15 min */
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) check();          /* and whenever reopened */
+      });
+      check();
+    }).catch(function () {});
+  }
 
   /* start: clock on, gradual fade-in like the site */
   ringResize();
-  var lastFrame = 0;
+  var lastFrame = 0, lastTouch = Date.now();
+  document.addEventListener("pointerdown", function () { lastTouch = Date.now(); });
   function frame(ts) {
+    requestAnimationFrame(frame);
+    /* power: 60fps only during the plug-in burst, 30fps while charging,
+       12fps saver when idle and unplugged. Hidden tab: rAF pauses itself. */
+    var idleSaver = !charge.on && Date.now() - lastTouch > 45000;
+    var minGap = charge.burst > 0.02 ? 0 : idleSaver ? 80 : 32;
+    if (ts - lastFrame < minGap) return;
+    var dt = Math.min(0.09, lastFrame ? (ts - lastFrame) / 1000 : 0.016);
+    lastFrame = ts;
     var now = new Date();
     updateClock();
     updateDigital(now);
     updateDrift(now);
     drawRing(ts || performance.now());
-    var dt = Math.min(0.05, lastFrame ? (ts - lastFrame) / 1000 : 0.016);
-    lastFrame = ts;
     drawCompanion(ts || performance.now(), dt);
-    requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
   requestWake();
