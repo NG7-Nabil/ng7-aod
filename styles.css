@@ -66,3 +66,11 @@ body.screensaver-on .ss-stars{opacity:1;transition:opacity 2s ease .15s}
   color: rgba(255,255,255,.42); font-size: 13px; pointer-events: none;
   transition: opacity 1.2s ease; padding: 0 16px; }
 #hint.gone { opacity: 0; }
+
+.aod-battery.charging { border-color: rgba(255,255,255,.75);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 0 26px rgba(255,255,255,.28),
+    0 14px 34px rgba(0,0,0,.45);
+  animation: chargePulse 2.4s ease-in-out infinite; }
+@keyframes chargePulse {
+  0%,100% { box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 0 14px rgba(255,255,255,.16), 0 14px 34px rgba(0,0,0,.45); }
+  50% { box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 0 34px rgba(255,255,255,.38), 0 14px 34px rgba(0,0,0,.45); } }

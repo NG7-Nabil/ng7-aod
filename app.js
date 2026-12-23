@@ -307,6 +307,120 @@ var lang = "en";
     }
   })();
   var driftX = 0, driftY = 0, lastDriftMin = -1;
+
+  /* ---- charging animation (option 1: star burst + energy ring) ---- */
+  var charge = { on: false, level: 0, burst: 0, burstAt: 0, seen: false };
+  var burstParts = [], flowParts = [], shockwaves = [];
+  function startChargeBurst() {
+    charge.burst = 1; charge.burstAt = performance.now();
+    shockwaves.push({ t0: performance.now() });
+    setTimeout(function () { shockwaves.push({ t0: performance.now() }); }, 260);
+    for (var i = 0; i < 220; i++) {
+      burstParts.push({
+        a: Math.random() * Math.PI * 2,
+        delay: Math.random() * 900,
+        dur: 1300 + Math.random() * 1100,
+        lane: 1.0 + Math.random() * 0.09,
+        s: 1.1 + Math.random() * 2.8,
+        sway: (Math.random() - .5) * 90,
+        t0: performance.now()
+      });
+    }
+  }
+  function drawCharging(nowMs, cx, cy) {
+    if (!charge.on && charge.burst <= 0 && !burstParts.length && !shockwaves.length) return;
+    var t = nowMs / 1000;
+    /* burst eases out over ~2.4s, direct, no rebound */
+    var bt = (nowMs - charge.burstAt) / 2400;
+    charge.burst = bt >= 1 ? 0 : Math.pow(1 - bt, 2);
+    /* faint full track + energy arc showing the real level */
+    if (charge.on) {
+      var R = ringR * 1.065;
+      ringCtx.lineWidth = 2;
+      ringCtx.strokeStyle = "rgba(255,255,255,.10)";
+      ringCtx.beginPath(); ringCtx.arc(cx, cy, R, 0, 6.2832); ringCtx.stroke();
+      var pulse = .78 + .22 * Math.sin(t * 2.6);
+      var grad = ringCtx.createLinearGradient(cx - R, cy, cx + R, cy);
+      grad.addColorStop(0, "rgba(190,198,212," + (.75 * pulse) + ")");
+      grad.addColorStop(.5, "rgba(255,255,255," + pulse + ")");
+      grad.addColorStop(1, "rgba(215,220,230," + (.8 * pulse) + ")");
+      ringCtx.lineWidth = 3.5;
+      ringCtx.lineCap = "round";
+      ringCtx.strokeStyle = grad;
+      ringCtx.shadowColor = "rgba(255,255,255,.85)";
+      ringCtx.shadowBlur = 14 + 22 * charge.burst;
+      ringCtx.beginPath();
+      ringCtx.arc(cx, cy, R, -Math.PI / 2,
+        -Math.PI / 2 + Math.max(.004, charge.level) * Math.PI * 2);
+      ringCtx.stroke();
+      ringCtx.shadowBlur = 0;
+      /* comet head racing along the arc while charging */
+      var ca = -Math.PI / 2 + ((t * .55) % 1) * Math.max(.004, charge.level) * Math.PI * 2;
+      var hx2 = cx + Math.cos(ca) * R, hy2 = cy + Math.sin(ca) * R;
+      var cg = ringCtx.createRadialGradient(hx2, hy2, 0, hx2, hy2, 16);
+      cg.addColorStop(0, "rgba(255,255,255,.95)");
+      cg.addColorStop(1, "rgba(255,255,255,0)");
+      ringCtx.fillStyle = cg;
+      ringCtx.beginPath(); ringCtx.arc(hx2, hy2, 16, 0, 6.2832); ringCtx.fill();
+      /* continuous energy flow: sparks rise from the cable point
+         at the bottom of the screen up into the dial */
+      if (Math.random() < .55 && flowParts.length < 90)
+        flowParts.push({ x: cx + (Math.random() - .5) * 46, y: innerHeight + 6,
+          v: 260 + Math.random() * 340, s: .7 + Math.random() * 1.8,
+          sway: Math.random() * 6.283 });
+      for (var fi = flowParts.length - 1; fi >= 0; fi--) {
+        var fp = flowParts[fi];
+        fp.y -= fp.v * 0.016;
+        fp.x += Math.sin(t * 5 + fp.sway) * .7;
+        var fade = Math.max(0, Math.min(1, (fp.y - (cy + ringR * .55)) / (ringR * .8)));
+        ringCtx.globalAlpha = .75 * fade;
+        ringCtx.fillStyle = "#fff";
+        ringCtx.beginPath(); ringCtx.arc(fp.x, fp.y, fp.s / 2, 0, 6.2832); ringCtx.fill();
+        if (fp.y < cy + ringR * .5) flowParts.splice(fi, 1);
+      }
+      ringCtx.globalAlpha = 1;
+    } else {
+      flowParts.length = 0;
+    }
+    /* shockwaves expanding from the dial on plug-in */
+    for (var wi = shockwaves.length - 1; wi >= 0; wi--) {
+      var wp = (nowMs - shockwaves[wi].t0) / 1500;
+      if (wp >= 1) { shockwaves.splice(wi, 1); continue; }
+      var wr = ringR * (1.02 + wp * 1.15);
+      ringCtx.lineWidth = 2.5 * (1 - wp) + .5;
+      ringCtx.strokeStyle = "rgba(255,255,255," + (.5 * (1 - wp)) + ")";
+      ringCtx.beginPath(); ringCtx.arc(cx, cy, wr, 0, 6.2832); ringCtx.stroke();
+    }
+    /* burst stars: stream from the cable point into the ring */
+    for (var bi = burstParts.length - 1; bi >= 0; bi--) {
+      var bp = burstParts[bi];
+      var age = nowMs - bp.t0 - bp.delay;
+      if (age < 0) continue;
+      var k = age / bp.dur;
+      if (k >= 1) { burstParts.splice(bi, 1); continue; }
+      var e = 1 - Math.pow(1 - k, 3); /* fast launch, soft landing, no rebound */
+      var sx = cx, sy = innerHeight + 10;
+      var tx = cx + Math.cos(bp.a) * ringR * bp.lane;
+      var ty = cy + Math.sin(bp.a) * ringR * bp.lane;
+      var mx = (sx + tx) / 2 + bp.sway, my = (sy + ty) / 2;
+      var u = 1 - e;
+      var bx = u * u * sx + 2 * u * e * mx + e * e * tx;
+      var by = u * u * sy + 2 * u * e * my + e * e * ty;
+      var e2 = 1 - Math.pow(1 - Math.max(0, k - .07), 3), u2 = 1 - e2;
+      var px2 = u2 * u2 * sx + 2 * u2 * e2 * mx + e2 * e2 * tx;
+      var py2 = u2 * u2 * sy + 2 * u2 * e2 * my + e2 * e2 * ty;
+      ringCtx.globalAlpha = Math.sin(Math.min(1, k) * Math.PI) * .55;
+      ringCtx.strokeStyle = "#fff"; ringCtx.lineWidth = bp.s * .55;
+      ringCtx.beginPath(); ringCtx.moveTo(px2, py2); ringCtx.lineTo(bx, by); ringCtx.stroke();
+      ringCtx.globalAlpha = Math.sin(Math.min(1, k) * Math.PI) * .95;
+      ringCtx.fillStyle = "#fff";
+      ringCtx.shadowColor = "rgba(255,255,255,.9)";
+      ringCtx.shadowBlur = 8;
+      ringCtx.beginPath(); ringCtx.arc(bx, by, bp.s / 2, 0, 6.2832); ringCtx.fill();
+    }
+    ringCtx.shadowBlur = 0;
+    ringCtx.globalAlpha = 1;
+  }
   function drawCompanion(nowMs, dt) {
     var W = innerWidth, H = innerHeight;
     if (ringCv.width !== W || ringCv.height !== H) { ringCv.width = W; ringCv.height = H; }
@@ -317,7 +431,7 @@ var lang = "en";
     var t = nowMs / 1000;
     for (var i = 0; i < ringStars.length; i++) {
       var st = ringStars[i];
-      st.a += st.sp * dt;
+      st.a += st.sp * dt * (1 + (charge.on ? 2.2 : 0) + charge.burst * 9);
       var hx = cx + Math.cos(st.a) * ringR * st.lane;
       var hy = cy + Math.sin(st.a) * ringR * st.lane;
       var px = hx + st.ox, py = hy + st.oy;
@@ -334,13 +448,14 @@ var lang = "en";
       st.ovy = (st.ovy + fy * dt) * Math.exp(-dt * 6.3);
       st.ox += st.ovx * dt; st.oy += st.ovy * dt;
       var tw = .72 + .28 * Math.sin(t * 1.7 + st.tw);
-      ringCtx.globalAlpha = Math.max(0, Math.min(1, st.o * tw));
+      ringCtx.globalAlpha = Math.max(0, Math.min(1, st.o * tw * (1 + charge.burst * .6)));
       ringCtx.fillStyle = "#fff";
       ringCtx.beginPath();
       ringCtx.arc(hx + st.ox, hy + st.oy, st.s / 2, 0, 6.2832);
       ringCtx.fill();
     }
     ringCtx.globalAlpha = 1;
+    drawCharging(nowMs, cx, cy);
   }
 
   /* burn-in drift: whole column moves a few px each minute */
@@ -358,6 +473,12 @@ var lang = "en";
   var batteryText = document.getElementById("batteryText");
   var bolt = document.getElementById("bolt");
   function showBattery(b) {
+    var wasCharging = charge.on;
+    charge.on = !!b.charging;
+    charge.level = b.level;
+    document.getElementById("batteryPill").classList.toggle("charging", charge.on);
+    if (charge.on && (!wasCharging || !charge.seen)) startChargeBurst();
+    charge.seen = true;
     var pct = Math.round(b.level * 100);
     bolt.hidden = !b.charging;
     batteryText.textContent = pct + "%" +
