@@ -255,6 +255,9 @@ var lang = "en";
     var sec = now.getSeconds() + now.getMilliseconds() / 1000;
     var min = now.getMinutes() + sec / 60;
     var hr = (now.getHours() % 12) + min / 60;
+    if (window.__introK !== undefined && window.__introK < 1) {
+      hr *= window.__introK; min *= window.__introK; sec *= window.__introK;
+    }
     handAng.h = hr * Math.PI / 6; handAng.m = min * Math.PI / 30; handAng.s = sec * Math.PI / 30;
     /* v89 quantised hand writes: hour/minute barely move per frame,
        writing 3 transforms 60x/s was pure style churn. Second hand
@@ -597,7 +600,15 @@ var lang = "en";
     tick.style.animationDelay = (0.25 + i * 0.014) + "s";
   });
   startChargeBurst(); /* stars stream in and form the ring */
-  setTimeout(function () { document.body.classList.remove("intro"); }, 2400);
+  shockwaves.push({ t0: performance.now() + 500 });
+  var introStart = performance.now();
+  window.__introK = 0;
+  (function introSweep() {
+    var k = Math.min(1, (performance.now() - introStart) / 2100);
+    window.__introK = 1 - Math.pow(1 - k, 3);
+    if (k < 1) requestAnimationFrame(introSweep);
+  })();
+  setTimeout(function () { document.body.classList.remove("intro"); }, 2900);
   ringResize();
   var lastFrame = 0, lastTouch = Date.now();
   document.addEventListener("pointerdown", function () { lastTouch = Date.now(); });
