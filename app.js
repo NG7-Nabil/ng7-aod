@@ -614,3 +614,12 @@ var lang = "en";
   }
   requestAnimationFrame(frame);
   requestWake();
+  /* fullscreen immediately on open, no tap needed */
+  function goFullscreen() {
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen)
+      document.documentElement.requestFullscreen().catch(function () {});
+  }
+  goFullscreen();
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) goFullscreen();
+  });
