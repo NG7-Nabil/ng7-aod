@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>NG7 AOD</title>
+<meta name="description" content="NG7 glass clock with living stars on pure black AMOLED. Charging status, offline, installable.">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="screensaver-on">
+<!-- Space screensaver (idle) : markup copied from NG7 site -->
+<div id="screensaver" aria-hidden="false">
+  <span class="ss-bg-stars" id="ssBgStars" aria-hidden="true"></span>
+  <div class="aod-col" id="aodCol">
+  <div class="ss-clock">
+    <div class="ss-face" id="ssFace" role="img" aria-label="NG7">
+      <span class="ss-stars" id="ssStars" aria-hidden="true"></span>
+      <div class="ss-digital" id="ssDigital" dir="ltr"></div>
+      <div class="ss-date" id="ssDate"></div>
+      <span class="ss-hand ss-hour" id="ssHour"></span>
+      <span class="ss-hand ss-minute" id="ssMinute"></span>
+      <span class="ss-hand ss-second" id="ssSecond"></span>
+      <span class="ss-mark-frame" aria-hidden="true"><img class="ss-mark" src="assets/ng7-letters.webp" alt="" width="1920" height="752"></span>
+      <span class="ss-glass-shine" aria-hidden="true"></span><span class="ss-center"></span>
+    </div>
+  </div>
+  <div class="aod-battery" id="batteryPill" dir="rtl">
+    <svg id="bolt" width="13" height="18" viewBox="0 0 13 18" aria-hidden="true" hidden><path d="M7.5 0 L1 10.2 L5.2 10.2 L4.4 18 L12 7.2 L7.6 7.2 Z" fill="#fff"/></svg>
+    <span id="batteryText">…</span>
+  </div>
+  <div class="aod-note">الإشعارات تظهر في نسخة التطبيق — الموقع ما يقدر يقرأ إشعارات التطبيقات</div>
+  </div>
+</div>
+<canvas id="ringFront" class="ring-front" aria-hidden="true"></canvas>
+<button id="install" hidden>تثبيت التطبيق</button>
+<div id="hint">اضغط الشاشة لملء الشاشة وإبقائها مشغّلة · ضغطتين للخروج من ملء الشاشة</div>
+<script src="app.js"></script>
+</body>
+</html>

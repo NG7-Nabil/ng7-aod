@@ -1,0 +1,68 @@
+/* NG7 AOD web — clock CSS below is copied verbatim from the NG7 site
+   (styles.css #screensaver + v41 clock block). Only the small AOD glue
+   at the end is new: digital time above the date, battery pill, install. */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; background: #000; overflow: hidden;
+  overscroll-behavior: none; -webkit-tap-highlight-color: transparent;
+  font-family: system-ui, "Segoe UI", Roboto, sans-serif; }
+body.screensaver-on #screensaver { opacity: 1; pointer-events: auto; }
+.ring-front { position: fixed; inset: 0; z-index: 71; pointer-events: none;
+  transform: translateZ(0); backface-visibility: hidden; }
+#screensaver{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:22px;opacity:0;pointer-events:none;transition:opacity 1.6s cubic-bezier(.22,.61,.21,1);touch-action:none;overscroll-behavior:none;background:radial-gradient(120% 90% at 50% 42%,#05070c 0%,#000 62%)} /* v96 gradual in/out; opaque once arrived, hero never shows through the face */
+/* v41 clock: only the circular liquid-glass dial, no outer frame; date above center, small NG7 below */
+.ss-clock{position:relative;width:min(92vw,86vh,540px);aspect-ratio:1}
+.ss-face{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.012) 48%,rgba(0,0,0,.12)),radial-gradient(circle at 50% 38%,rgba(255,255,255,.055),rgba(255,255,255,.008) 58%,rgba(0,0,0,.20));border:1px solid rgba(255,255,255,.34);box-shadow:inset 0 2px 0 rgba(255,255,255,.9),inset 0 -2px 0 rgba(255,255,255,.18),inset 2px 0 0 rgba(255,255,255,.36),inset -2px 0 0 rgba(255,255,255,.15),inset 0 0 70px rgba(255,255,255,.05),0 40px 100px rgba(0,0,0,.6),0 0 90px rgba(215,220,230,.10)}
+.ss-face::before{content:"";position:absolute;inset:6.5%;border-radius:50%;border:1px solid rgba(255,255,255,.10);pointer-events:none}
+.ss-face::after{content:"";position:absolute;inset:15%;border-radius:50%;border:1px dashed rgba(255,255,255,.07);pointer-events:none}
+.ss-bg-stars{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.8s ease} /* v97 stars fill the clock background, gradual in/out */
+body.screensaver-on .ss-bg-stars{opacity:1;transition:opacity 2.2s ease .15s}
+.ss-bg-star{position:absolute;border-radius:50%;background:#fff;pointer-events:none}
+.ss-bg-star.tw{animation:ssTwinkle 3.6s ease-in-out infinite}
+@keyframes ssTwinkle{0%,100%{opacity:.25}50%{opacity:.95}}
+html.reduce-motion .ss-bg-star.tw{animation:none}
+.ss-stars{position:absolute;inset:0;border-radius:50%;pointer-events:none;opacity:0;transition:opacity 1.8s ease} /* v96 inside stars never spawn */
+body.screensaver-on .ss-stars{opacity:1;transition:opacity 2s ease .15s}
+.ss-star{position:absolute;border-radius:50%;background:#fff;pointer-events:none}
+.ss-date{position:absolute;left:12%;right:12%;top:35%;text-align:center;letter-spacing:.14em;text-transform:uppercase;font-size:clamp(10px,2.4vw,14px);font-weight:600;color:rgba(255,255,255,.82);text-shadow:0 0 14px rgba(255,255,255,.25);pointer-events:none}
+.ss-date-letter{display:inline-block;transform-origin:50% 55%;white-space:pre} /* v89 no will-change per letter: ~20 permanent layers for a light ripple */
+.ss-date[dir=rtl]{letter-spacing:.02em}
+.ss-mark-frame{position:absolute;left:50%;top:69%;z-index:2;width:34%;display:flex;align-items:center;justify-content:center;border-radius:999px;padding:min(12px,3.2vw) min(20px,5.5vw);pointer-events:none;will-change:transform;transform:translate(-50%,-50%) skewX(var(--mark-skew,0deg));background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.03) 45%,rgba(0,0,0,.14));border:1px solid rgba(255,255,255,.42);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(255,255,255,.10),inset 1px 0 0 rgba(255,255,255,.18),0 14px 34px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(7px) saturate(1.15) brightness(calc(1 + var(--mark-glow,0)*.12));backdrop-filter:blur(7px) saturate(1.15) brightness(calc(1 + var(--mark-glow,0)*.12))} /* v97 logo like the homepage brand pill, slightly bigger, transparent liquid glass: hands behind it stay visible and reflect, no circular medallion */
+.ss-mark-frame::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(70px circle at 50% 0%,rgba(255,255,255,.10),transparent 65%);opacity:calc(.08 + var(--mark-glow,0)*.30)} /* v92 reflection sweep as a hand passes behind the glass */
+.ss-mark{position:relative;z-index:1;width:100%;height:auto;display:block;opacity:1;pointer-events:none;filter:contrast(1.07) brightness(calc(1.04 + var(--mark-glow,0)*.06))} /* v97 homepage letters, clear; v95 no star in the logo */
+.ss-tick{position:absolute;left:50%;top:50%;width:1px;height:50%;transform-origin:50% 0;pointer-events:none}
+.ss-tick::before{content:"";position:absolute;left:-.5px;bottom:3%;width:1px;height:9px;background:rgba(255,255,255,.34);border-radius:2px}
+.ss-tick-hour::before{left:-1px;width:2px;height:18px;background:linear-gradient(180deg,#fff,rgba(255,255,255,.35));box-shadow:0 0 8px rgba(255,255,255,.45)}
+.ss-hand{position:absolute;z-index:1;left:50%;bottom:50%;transform-origin:50% 100%;border-radius:99px;pointer-events:none;will-change:transform}
+.ss-hour{width:5px;height:24%;margin-left:-2.5px;background:linear-gradient(180deg,#fff,#aeb4c0);box-shadow:0 0 14px rgba(255,255,255,.35)}
+.ss-minute{width:3px;height:36%;margin-left:-1.5px;background:linear-gradient(180deg,#fff,#c7ccd6);box-shadow:0 0 12px rgba(255,255,255,.30)}
+.ss-second{width:1px;height:42%;margin-left:-.5px;background:rgba(255,255,255,.8);box-shadow:0 0 8px rgba(255,255,255,.5)}
+.ss-second::after{content:"";position:absolute;left:50%;bottom:-15%;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#9aa1ae 70%);box-shadow:0 0 10px rgba(255,255,255,.55)}
+.ss-center{position:absolute;left:50%;top:50%;width:13px;height:13px;margin:-6.5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#8f96a3 75%);box-shadow:0 0 16px rgba(255,255,255,.6),inset 0 0 3px rgba(0,0,0,.35);z-index:3}
+.ss-face .ss-glass-shine{position:absolute;inset:0;border-radius:50%;pointer-events:none;background:linear-gradient(125deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.04) 28%,transparent 46%),radial-gradient(55% 30% at 50% 0%,rgba(255,255,255,.14),transparent 70%);z-index:1}
+/* ---- AOD glue (new) ---- */
+.aod-col { display: flex; flex-direction: column; align-items: center;
+  gap: 26px; transition: transform 2.4s ease; }
+.ss-digital { position: absolute; left: 12%; right: 12%; top: 26.5%;
+  text-align: center; letter-spacing: .10em; font-weight: 300;
+  font-size: clamp(22px, 6.4vw, 34px); color: rgba(255,255,255,.92);
+  text-shadow: 0 0 16px rgba(255,255,255,.28); pointer-events: none;
+  font-variant-numeric: tabular-nums; }
+.aod-battery { display: flex; align-items: center; gap: 8px;
+  padding: 10px 22px; border-radius: 999px; color: #fff; font-size: 16px;
+  background: linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.03) 45%, rgba(0,0,0,.14));
+  border: 1px solid rgba(255,255,255,.42);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 14px 34px rgba(0,0,0,.45);
+  -webkit-backdrop-filter: blur(7px) saturate(1.15); backdrop-filter: blur(7px) saturate(1.15); }
+.aod-note { color: rgba(255,255,255,.38); font-size: 12.5px; text-align: center;
+  padding: 0 24px; max-width: 92vw; }
+#install { position: fixed; left: 50%; z-index: 80;
+  bottom: calc(30px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  padding: 13px 30px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(255,255,255,.45); background: rgba(255,255,255,.08);
+  color: #fff; font-size: 16px; backdrop-filter: blur(8px); }
+#install:active { transform: translateX(-50%) scale(.97); }
+#hint { position: fixed; left: 0; right: 0; z-index: 80; text-align: center;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  color: rgba(255,255,255,.42); font-size: 13px; pointer-events: none;
+  transition: opacity 1.2s ease; padding: 0 16px; }
+#hint.gone { opacity: 0; }

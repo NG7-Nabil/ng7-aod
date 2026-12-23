@@ -1,0 +1,446 @@
+/* NG7 AOD web — the clock itself is copied verbatim from the NG7 site
+   (app.js: ss stars, ticks, date letters, drawRing physics, updateClock).
+   Glue around it is new: prefs/lang stubs, companion ring canvas,
+   battery, wake lock, fullscreen, install prompt, service worker. */
+"use strict";
+var prefs = { clockStars: true, reduceMotion: false };
+var lang = "en";
+  var ssEl = document.getElementById("screensaver");
+  var ssDate = document.getElementById("ssDate");
+  var ssFace = document.getElementById("ssFace");
+  var ssHour = document.getElementById("ssHour");
+  var ssMinute = document.getElementById("ssMinute");
+  var ssSecond = document.getElementById("ssSecond");
+  /* v97 stars in the clock background: full-screen deterministic
+     field behind the dial (the opaque clock page hid the sky, so
+     the background was empty black), gradual fade, gentle twinkle */
+  var ssBgStars = document.getElementById("ssBgStars");
+  if (ssBgStars) {
+    var bseed = 1234567;
+    var brnd = function () { bseed = (bseed * 16807) % 2147483647; return bseed / 2147483647; };
+    for (var bi = 0; bi < 160; bi++) {
+      var bstar = document.createElement("i");
+      var bsz = brnd() < 0.10 ? 2.5 : brnd() < 0.38 ? 1.7 : 1.1;
+      bstar.className = "ss-bg-star" + (bi % 4 === 0 ? " tw" : "");
+      bstar.style.left = (brnd() * 100).toFixed(2) + "%";
+      bstar.style.top = (brnd() * 100).toFixed(2) + "%";
+      bstar.style.width = bsz + "px"; bstar.style.height = bsz + "px";
+      bstar.style.opacity = (0.35 + brnd() * 0.65).toFixed(2);
+      if (bsz > 2) bstar.style.boxShadow = "0 0 7px rgba(255,255,255,.85)";
+      if (bi % 4 === 0) {
+        bstar.style.animationDelay = (brnd() * 3.6).toFixed(2) + "s";
+        bstar.style.animationDuration = (2.8 + brnd() * 2.4).toFixed(2) + "s";
+      }
+      ssBgStars.appendChild(bstar);
+    }
+  }
+  /* stars inside the dial: deterministic field, space touch */
+  var ssStars = document.getElementById("ssStars");
+  if (ssStars) {
+    var seed = 7;
+    var rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (var si = 0; si < 90; si++) {
+      var ang = rnd() * Math.PI * 2, rad = Math.sqrt(rnd()) * 47;
+      var star = document.createElement("i");
+      var sz = rnd() < 0.14 ? 2.8 : rnd() < 0.45 ? 1.9 : 1.2; /* v97 centre stars clearer */
+      star.className = "ss-star";
+      star.style.left = (50 + Math.cos(ang) * rad) + "%";
+      star.style.top = (50 + Math.sin(ang) * rad) + "%";
+      star.style.width = sz + "px"; star.style.height = sz + "px";
+      star.style.opacity = (0.45 + rnd() * 0.55).toFixed(2); /* v97 brighter */
+      if (sz > 2) star.style.boxShadow = "0 0 6px rgba(255,255,255,.8)";
+      star._hx = Math.cos(ang) * rad / 50; star._hy = Math.sin(ang) * rad / 50;
+      star._ox = 0; star._oy = 0;
+      ssStars.appendChild(star);
+    }
+  }
+  /* analog face: 60 fine ticks, 12 longer hour marks, no numerals */
+  if (ssFace) for (var ti = 0; ti < 60; ti++) {
+    var tick = document.createElement("i");
+    tick.className = "ss-tick" + (ti % 5 === 0 ? " ss-tick-hour" : "");
+    tick.style.transform = "rotate(" + (ti * 6) + "deg)";
+    ssFace.appendChild(tick);
+  }
+  /* v92 ONE star circle around the clock: the companion stars
+     travel to it, orbit it and glide back (restored after v91
+     deleted the wrong circle). The second, fixed ring circle is
+     deleted outright. ringR is
+     just the dial radius for date/logo/inside-star physics. */
+  var ssClockEl = ssEl ? ssEl.querySelector(".ss-clock") : null;
+  var ringR = 0, ringLast = 0;
+  var handAng = { h: 0, m: 0, s: 0 };
+  var ssPointer = { x: -9999, y: -9999, down: false, moved: false, dx: 0, dy: 0 };
+  /* v84 fixed date, rubber letters + liquid-glass logo glow.
+     The date itself never moves: only each letter squashes in place
+     when a hand passes it (PC and phone alike). */
+  var datePhys = { glow: 0, glowV: 0 };
+  var dateLetters = [];
+  function cacheDateLetters() {
+    if (!ssDate || !ringR) return;
+    dateLetters.forEach(function (L) {
+      L.x = ssDate.offsetLeft + L.el.offsetLeft + L.el.offsetWidth / 2 - ringR;
+      L.y = ssDate.offsetTop + L.el.offsetTop + L.el.offsetHeight / 2 - ringR;
+    });
+  }
+  function buildDateLetters(text) {
+    if (!ssDate) return;
+    ssDate.textContent = "";
+    ssDate.setAttribute("aria-label", text);
+    ssDate.setAttribute("dir", /[\u0600-\u06FF]/.test(text) ? "rtl" : "ltr");
+    ssDate.style.transform = ""; /* v84 the date stays exactly in place */
+    dateLetters = [];
+    var chars = Array.from(text);
+    var dual = "بتثجحخسشصضطظعغفقكلمنهيئپچگڤ";
+    chars.forEach(function (ch, i) {
+      var el = document.createElement("span");
+      el.className = "ss-date-letter";
+      el.setAttribute("aria-hidden", "true");
+      if (ch === " ") el.textContent = "\u00a0";
+      else {
+        /* ZWJ keeps Arabic letters joined while each letter squashes */
+        var prev = chars[i - 1] || "", next = chars[i + 1] || "";
+        el.textContent = (dual.indexOf(prev) > -1 ? "\u200d" : "") + ch +
+          (dual.indexOf(ch) > -1 && next && next !== " " ? "\u200d" : "");
+      }
+      ssDate.appendChild(el);
+      dateLetters.push({ el: el, x: 0, y: 0, p: 0, v: 0, ux: 1, uy: 0 });
+    });
+    cacheDateLetters();
+  }
+  function ringResize() {
+    if (!ssClockEl) return;
+    ringR = (ssClockEl.clientWidth || 320) / 2;
+    cacheDateLetters(); /* v84 letter homes follow the dial size, never drift */
+  }
+  /* v85 segment distance into a reused record: the old version
+     allocated ~750 objects per clock frame (stars x hands + letters) */
+  var segOut = { d: 0, dx: 0, dy: 0 };
+  function segDist(px, py, tx, ty) {
+    var tt = Math.max(0, Math.min(1, (px * tx + py * ty) / (tx * tx + ty * ty || 1)));
+    segOut.dx = px - tx * tt; segOut.dy = py - ty * tt;
+    segOut.d = Math.sqrt(segOut.dx * segOut.dx + segOut.dy * segOut.dy);
+    return segOut;
+  }
+  var clockHands = [
+    { len: 1.30, tip: 0.84, rad: 0.42, pow: 4500, sweep: 1300, squash: 1 },
+    { len: 1.08, tip: 0.72, rad: 0.36, pow: 2600, sweep: 500, squash: 0.82 },
+    { len: 0.80, tip: 0.48, rad: 0.32, pow: 2000, sweep: 220, squash: 0.68 }
+  ];
+  function drawRing(nowMs) {
+    if (!ringR) return; var drawStars = prefs.clockStars !== false; /* v79 date moves even if clock stars off; v92 inside-dial stars only, companion circle lives in the orb */
+    var dt = Math.min(0.05, ringLast ? (nowMs - ringLast) / 1000 : 0.016);
+    ringLast = nowMs;
+    var calm = !!prefs.reduceMotion;
+    /* hand tips: hour .48R, minute .72R, second .84R (hand heights) */
+    /* v85 hand records preallocated, fields updated in place.
+       v92 hands drive inside-dial stars, date letters and the
+       reflection behind the glass logo frame. */
+    var hands = clockHands;
+    drawRing._ha = drawRing._ha || [0, 0, 0]; /* v94 no array per frame */
+    var handAngles = drawRing._ha;
+    handAngles[0] = handAng.s; handAngles[1] = handAng.m; handAngles[2] = handAng.h;
+    for (var hi = 0; hi < 3; hi++) {
+      var hh = hands[hi], ha = handAngles[hi];
+      hh.tx = Math.sin(ha) * ringR * hh.len; hh.ty = -Math.cos(ha) * ringR * hh.len;
+      hh.dx = Math.sin(ha) * ringR * hh.tip; hh.dy = -Math.cos(ha) * ringR * hh.tip;
+      hh.radPx = ringR * hh.rad; hh.rad62 = hh.radPx * 0.62; /* v94 */
+      hh.ux = Math.cos(ha); hh.uy = Math.sin(ha);
+      hh.rx = Math.sin(ha); hh.ry = -Math.cos(ha);
+    }
+    /* v68 stars inside the dial flee the hands crossing them */
+    if (ssStars && !calm && drawStars) {
+      var kids = ssStars.children;
+      var physSteps = dt > 0.02 ? 3 : 1, physH = dt / physSteps; /* v99 substep under hitches */
+      var idamp = Math.exp(-physH * 6.3); /* v94 once per frame, was per star */
+      for (var ki = 0; ki < kids.length; ki++) {
+        var el = kids[ki];
+        if (el._hx === undefined) continue;
+        var px = el._hx * ringR + el._ox, py = el._hy * ringR + el._oy;
+        var fx = -el._ox * 4.5, fy = -el._oy * 4.5;
+        for (var hj = 0; hj < hands.length; hj++) {
+          var hsd = segDist(px, py, hands[hj].tx, hands[hj].ty);
+          if (hsd.d < hands[hj].rad62 && hsd.d > 0.01) {
+            var hf = (1 - hsd.d / hands[hj].rad62);
+            fx += hsd.dx / hsd.d * hf * hf * 2600;
+            fy += hsd.dy / hsd.d * hf * hf * 2600;
+          }
+        }
+        /* v97 centre stars flee the mouse/finger too, spring home */
+        var pdx = px - ssPointer.x, pdy = py - ssPointer.y;
+        var pd2 = pdx * pdx + pdy * pdy, prad = ringR * 0.42;
+        if (pd2 < prad * prad) {
+          var pd = Math.sqrt(pd2) || 0.01;
+          var pf = 1 - pd / prad;
+          fx += pdx / pd * pf * pf * 3400;
+          fy += pdy / pd * pf * pf * 3400;
+        }
+        for (var ps = 0; ps < physSteps; ps++) { /* v99 */
+          el._ox += fx * physH; el._oy += fy * physH;
+          el._ox *= idamp; el._oy *= idamp; /* v76 same feel at any fps */
+        }
+        var qx = Math.round(el._ox * 20) / 20, qy = Math.round(el._oy * 20) / 20;
+        if (el._qx !== qx || el._qy !== qy) {
+          el._qx = qx; el._qy = qy;
+          el.style.transform = (qx || qy)
+            ? "translate(" + qx + "px," + qy + "px)" : "";
+        }
+      }
+    }
+    /* v84 the date never moves from its place. Only the letters
+       squash like rubber as a hand passes over them: compressed
+       along the hand, bulging sideways, springing back in place.
+       No translation, no pointer effect — hands only, PC + phone.
+       A hand behind the NG7 mark still glows/refracts liquid glass. */
+    if (ssDate && ssFace) {
+      var glowTarget = 0;
+      if (!calm) for (var dh = 0; dh < hands.length; dh++) {
+        var msd = segDist(0, ringR * 0.38, hands[dh].tx, hands[dh].ty); /* v97 pill logo centre */
+        var mrad = ringR * 0.36; /* v97 pill half-width + reflection reach */
+        if (msd.d < mrad) glowTarget = Math.max(glowTarget, Math.pow(1 - msd.d / mrad, 1.5));
+      }
+      var squashRad = ringR * 0.13; /* v89 only when a hand truly touches the letter */
+      for (var li = 0; li < dateLetters.length; li++) {
+        var L = dateLetters[li], target = 0;
+        if (!calm) for (var lh = 0; lh < hands.length; lh++) {
+          var lsd = segDist(L.x, L.y, hands[lh].dx, hands[lh].dy);
+          if (lsd.d < squashRad) {
+            var q = 1 - lsd.d / squashRad;
+            var t2 = hands[lh].squash * q * q * (3 - 2 * q); /* smooth in/out */
+            if (t2 > target) { target = t2; L.ux = hands[lh].rx; L.uy = hands[lh].ry; }
+          }
+        }
+        /* v89 watery, light only (Nabil: date went crooked). Soft
+           spring, no overshoot past straight, tiny amplitude and
+           shear capped ~0.9deg — a ripple, never a bend. zero translation: in place */
+        var lSteps = dt > 0.02 ? 3 : 1, lH = dt / lSteps; /* v99 no low-fps wobble */
+        for (var ls = 0; ls < lSteps; ls++) {
+          L.v += ((target - L.p) * 90 - 19 * L.v) * lH;
+          L.p = Math.max(0, Math.min(1, L.p + L.v * lH));
+        }
+        if (L.p > 0.004 || Math.abs(L.v) > 0.01) {
+          var k = 0.07 * L.p, bulge = 0.05 * L.p;
+          var ma = 1 - k * L.ux * L.ux + bulge * L.uy * L.uy;
+          var md = 1 - k * L.uy * L.uy + bulge * L.ux * L.ux;
+          var mb = -(k + bulge) * L.ux * L.uy * 0.25;
+          var tr = "matrix(" + ma.toFixed(3) + "," + mb.toFixed(3) + "," +
+            mb.toFixed(3) + "," + md.toFixed(3) + ",0,0)";
+          if (L._tr !== tr) { L._tr = tr; L.el.style.transform = tr; } /* v89 no redundant writes */
+        } else if (L._tr) { L._tr = ""; L.el.style.transform = ""; }
+      }
+      /* glow eases in/out smoothly, never pops */
+      var gSteps = dt > 0.02 ? 3 : 1, gH = dt / gSteps; /* v99 */
+      for (var gs = 0; gs < gSteps; gs++) {
+        datePhys.glowV += ((glowTarget - datePhys.glow) * 26 - datePhys.glowV * 8) * gH;
+        datePhys.glow = Math.max(0, Math.min(1, datePhys.glow + datePhys.glowV * gH));
+      }
+      var glowQ = Math.round(datePhys.glow * 200) / 200;
+      if (datePhys.glowQ !== glowQ) {
+        datePhys.glowQ = glowQ;
+        ssFace.style.setProperty("--mark-glow", glowQ.toFixed(3));
+        ssFace.style.setProperty("--mark-skew", (glowQ * 0.6).toFixed(2) /* v89 light refraction, no crooked logo */ + "deg");
+      }
+    }
+  }
+  var ssRect = null;
+  function ssPointerPos(e) {
+    if (!ssClockEl) return;
+    if (!ssRect) ssRect = ssClockEl.getBoundingClientRect(); /* v85 cached */
+    ssPointer.x = e.clientX - (ssRect.left + ssRect.width / 2);
+    ssPointer.y = e.clientY - (ssRect.top + ssRect.height / 2);
+  }
+
+  var ssLastMin = "";
+  function updateClock() {
+    var now = new Date();
+    var sec = now.getSeconds() + now.getMilliseconds() / 1000;
+    var min = now.getMinutes() + sec / 60;
+    var hr = (now.getHours() % 12) + min / 60;
+    handAng.h = hr * Math.PI / 6; handAng.m = min * Math.PI / 30; handAng.s = sec * Math.PI / 30;
+    /* v89 quantised hand writes: hour/minute barely move per frame,
+       writing 3 transforms 60x/s was pure style churn. Second hand
+       stays a smooth sweep, rounded to 0.01deg. */
+    var hTr = "rotate(" + Math.round(hr * 6000) / 200 + "deg)";
+    if (updateClock._h !== hTr) { updateClock._h = hTr; if (ssHour) ssHour.style.transform = hTr; }
+    var mTr = "rotate(" + Math.round(min * 600) / 100 + "deg)";
+    if (updateClock._m !== mTr) { updateClock._m = mTr; if (ssMinute) ssMinute.style.transform = mTr; }
+    if (ssSecond) ssSecond.style.transform = "rotate(" + Math.round(sec * 600) / 100 + "deg)";
+    var minKey = now.getHours() + ":" + now.getMinutes() + ":" + lang;
+    if (minKey !== ssLastMin) {
+      ssLastMin = minKey;
+      if (ssFace) ssFace.setAttribute("aria-label",
+        String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0"));
+      var loc = lang === "ar" ? "ar" : lang === "fr" ? "fr-FR" : "en-GB";
+      try {
+        buildDateLetters(new Intl.DateTimeFormat(loc,
+          { weekday: "long", day: "numeric", month: "long" }).format(now));
+      } catch (e) { buildDateLetters(now.toDateString()); }
+    }
+  }
+
+  /* ---- AOD glue (new) ---- */
+  var ssDigital = document.getElementById("ssDigital");
+  var lastDigital = "";
+  function updateDigital(now) {
+    var t = String(now.getHours()).padStart(2, "0") + ":" +
+            String(now.getMinutes()).padStart(2, "0");
+    if (t !== lastDigital) { lastDigital = t; ssDigital.textContent = t; }
+  }
+
+  /* companion stars: one circle orbiting the clock frame, fleeing the
+     finger and springing back with no snap (same feel as the site orb) */
+  var ringCv = document.getElementById("ringFront");
+  var ringCtx = ringCv.getContext("2d");
+  var ringStars = [];
+  (function makeRing() {
+    var seed = 777;
+    var rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    var N = innerWidth < 700 ? 300 : 680;
+    for (var i = 0; i < N; i++) {
+      ringStars.push({
+        a: (i / N) * Math.PI * 2 + (rnd() - .5) * .05,
+        lane: 1.025 + (rnd() - .5) * .03,
+        sp: (0.008 + rnd() * 0.02) * (rnd() < .5 ? 1 : -1),
+        s: (innerWidth < 700 ? 1.14 : .85) + rnd() * 1.55,
+        o: .5 + rnd() * .5, tw: rnd() * 6.283,
+        ox: 0, oy: 0, ovx: 0, ovy: 0
+      });
+    }
+  })();
+  var driftX = 0, driftY = 0, lastDriftMin = -1;
+  function drawCompanion(nowMs, dt) {
+    var W = innerWidth, H = innerHeight;
+    if (ringCv.width !== W || ringCv.height !== H) { ringCv.width = W; ringCv.height = H; }
+    ringCtx.clearRect(0, 0, W, H);
+    if (!ssClockEl || !ringR) return;
+    var rect = ssClockEl.getBoundingClientRect();
+    var cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+    var t = nowMs / 1000;
+    for (var i = 0; i < ringStars.length; i++) {
+      var st = ringStars[i];
+      st.a += st.sp * dt;
+      var hx = cx + Math.cos(st.a) * ringR * st.lane;
+      var hy = cy + Math.sin(st.a) * ringR * st.lane;
+      var px = hx + st.ox, py = hy + st.oy;
+      /* flee the finger, spring home, damped: glide, never snap */
+      var fx = -st.ox * 4.5, fy = -st.oy * 4.5;
+      var pdx = px - (cx + ssPointer.x), pdy = py - (cy + ssPointer.y);
+      var pd2 = pdx * pdx + pdy * pdy, prad = ringR * 0.42;
+      if (ssPointer.x > -9000 && pd2 < prad * prad) {
+        var pd = Math.sqrt(pd2) || 0.01, pf = 1 - pd / prad;
+        fx += pdx / pd * pf * pf * 3400;
+        fy += pdy / pd * pf * pf * 3400;
+      }
+      st.ovx = (st.ovx + fx * dt) * Math.exp(-dt * 6.3);
+      st.ovy = (st.ovy + fy * dt) * Math.exp(-dt * 6.3);
+      st.ox += st.ovx * dt; st.oy += st.ovy * dt;
+      var tw = .72 + .28 * Math.sin(t * 1.7 + st.tw);
+      ringCtx.globalAlpha = Math.max(0, Math.min(1, st.o * tw));
+      ringCtx.fillStyle = "#fff";
+      ringCtx.beginPath();
+      ringCtx.arc(hx + st.ox, hy + st.oy, st.s / 2, 0, 6.2832);
+      ringCtx.fill();
+    }
+    ringCtx.globalAlpha = 1;
+  }
+
+  /* burn-in drift: whole column moves a few px each minute */
+  var aodCol = document.getElementById("aodCol");
+  function updateDrift(now) {
+    if (now.getMinutes() === lastDriftMin) return;
+    lastDriftMin = now.getMinutes();
+    var steps = [[0,0],[3,1],[-2,3],[2,-3],[-3,-1],[1,2],[-1,-2]];
+    var s = steps[now.getMinutes() % steps.length];
+    driftX = s[0]; driftY = s[1];
+    aodCol.style.transform = "translate(" + driftX + "px," + driftY + "px)";
+  }
+
+  /* battery / charging */
+  var batteryText = document.getElementById("batteryText");
+  var bolt = document.getElementById("bolt");
+  function showBattery(b) {
+    var pct = Math.round(b.level * 100);
+    bolt.hidden = !b.charging;
+    batteryText.textContent = pct + "%" +
+      (b.charging ? (pct >= 100 ? " · ممتلئ" : " · يشحن") : "");
+  }
+  if (navigator.getBattery) {
+    navigator.getBattery().then(function (b) {
+      showBattery(b);
+      b.addEventListener("levelchange", function () { showBattery(b); });
+      b.addEventListener("chargingchange", function () { showBattery(b); });
+    }).catch(function () { batteryText.textContent = "الشحن غير متاح هنا"; });
+  } else {
+    batteryText.textContent = "الشحن غير متاح في هذا المتصفح";
+  }
+
+  /* keep screen on + fullscreen on tap, double-tap exits fullscreen */
+  var wakeLock = null;
+  function requestWake() {
+    if (!navigator.wakeLock) return;
+    navigator.wakeLock.request("screen").then(function (wl) {
+      wakeLock = wl;
+      wl.addEventListener("release", function () { wakeLock = null; });
+    }).catch(function () {});
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) requestWake();
+  });
+  var hint = document.getElementById("hint");
+  setTimeout(function () { hint.classList.add("gone"); }, 6000);
+  var lastTap = 0;
+  document.addEventListener("pointerdown", function (e) {
+    ssPointerPos(e);
+    requestWake();
+    var now = Date.now();
+    if (now - lastTap < 350) {
+      if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
+      lastTap = 0;
+    } else {
+      lastTap = now;
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen)
+        document.documentElement.requestFullscreen().catch(function () {});
+    }
+  });
+  document.addEventListener("pointermove", function (e) { ssPointerPos(e); }, { passive: true });
+  document.addEventListener("pointerup", function () {
+    setTimeout(function () { ssPointer.x = ssPointer.y = -9999; }, 1200);
+  });
+  addEventListener("resize", function () { ssRect = null; ringResize(); }, { passive: true });
+
+  /* install prompt */
+  var deferredInstall = null;
+  var installBtn = document.getElementById("install");
+  addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    deferredInstall = e;
+    installBtn.hidden = false;
+  });
+  installBtn.addEventListener("click", function (e) {
+    e.stopPropagation();
+    if (!deferredInstall) return;
+    deferredInstall.prompt();
+    deferredInstall.userChoice.then(function () {
+      deferredInstall = null; installBtn.hidden = true;
+    });
+  });
+  addEventListener("appinstalled", function () { installBtn.hidden = true; });
+
+  if ("serviceWorker" in navigator)
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+
+  /* start: clock on, gradual fade-in like the site */
+  ringResize();
+  var lastFrame = 0;
+  function frame(ts) {
+    var now = new Date();
+    updateClock();
+    updateDigital(now);
+    updateDrift(now);
+    drawRing(ts || performance.now());
+    var dt = Math.min(0.05, lastFrame ? (ts - lastFrame) / 1000 : 0.016);
+    lastFrame = ts;
+    drawCompanion(ts || performance.now(), dt);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  requestWake();
