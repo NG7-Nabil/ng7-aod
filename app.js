@@ -534,7 +534,6 @@ var lang = "en";
   setTimeout(function () { hint.classList.add("gone"); }, 6000);
   var tapCount = 0, tapTimer = null, downX = 0, downY = 0;
   document.addEventListener("pointerdown", function (e) {
-    ssPointerPos(e);
     requestWake();
     downX = e.clientX; downY = e.clientY;
   });
@@ -552,10 +551,6 @@ var lang = "en";
         checkUpdate();
       }
     }, 420);
-  });
-  document.addEventListener("pointermove", function (e) { ssPointerPos(e); }, { passive: true });
-  document.addEventListener("pointerup", function () {
-    setTimeout(function () { ssPointer.x = ssPointer.y = -9999; }, 1200);
   });
   var resizeTimer = null;
   addEventListener("resize", function () {
