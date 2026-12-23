@@ -242,12 +242,6 @@ var lang = "en";
     }
   }
   var ssRect = null;
-  function ssPointerPos(e) {
-    if (!ssClockEl) return;
-    if (!ssRect) ssRect = ssClockEl.getBoundingClientRect(); /* v85 cached */
-    ssPointer.x = e.clientX - (ssRect.left + ssRect.width / 2);
-    ssPointer.y = e.clientY - (ssRect.top + ssRect.height / 2);
-  }
 
   var ssLastMin = "";
   function updateClock() {
