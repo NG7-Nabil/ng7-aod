@@ -296,7 +296,7 @@ var lang = "en";
       ringStars.push({
         a: (i / N) * Math.PI * 2 + (rnd() - .5) * .05,
         lane: 1.032 + (rnd() - .5) * .016,
-        sp: 0.010 + rnd() * 0.014, /* one direction, gentle */
+        sp: 6.283185307179586 / 60, /* exactly second-hand speed: one turn per minute */
         s: (innerWidth < 700 ? 1.14 : .85) + rnd() * 1.55,
         o: .5 + rnd() * .5, tw: rnd() * 6.283,
         ox: 0, oy: 0, ovx: 0, ovy: 0
@@ -425,7 +425,7 @@ var lang = "en";
     var t = nowMs / 1000;
     for (var i = 0; i < ringStars.length; i++) {
       var st = ringStars[i];
-      st.a += st.sp * dt * (1 + (charge.on ? 1.4 : 0) + charge.burst * 4);
+      st.a += st.sp * dt; /* always second-hand speed */
       var hx = cx + Math.cos(st.a) * ringR * st.lane;
       var hy = cy + Math.sin(st.a) * ringR * st.lane;
       var px = hx + st.ox, py = hy + st.oy;
@@ -484,7 +484,12 @@ var lang = "en";
     var lastBat = localStorage.getItem("ng7-aod-battery");
     if (lastBat) batteryText.textContent = lastBat;
   } catch (e) {}
-  if (navigator.getBattery) {
+  /* native app battery bridge (independent APK) */
+  window.__ng7BatteryUpdate = function () {
+    if (window.__ng7Battery) showBattery(window.__ng7Battery);
+  };
+  if (window.__ng7Battery) showBattery(window.__ng7Battery);
+  else if (navigator.getBattery) {
     navigator.getBattery().then(function (b) {
       showBattery(b);
       b.addEventListener("levelchange", function () { showBattery(b); });
