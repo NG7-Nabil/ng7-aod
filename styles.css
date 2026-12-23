@@ -88,3 +88,7 @@ body.resizing *, body.resizing *::before, body.resizing *::after {
 /* screen never reacts to touch */
 html, body { touch-action: none; user-select: none;
   -webkit-user-select: none; -webkit-touch-callout: none; }
+
+/* ready instantly on open: no fade-in waiting */
+#screensaver, .ss-stars, .ss-bg-stars { transition: none !important; }
+.ss-stars, .ss-bg-stars { opacity: 1 !important; }
