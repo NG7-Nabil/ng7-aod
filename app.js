@@ -151,18 +151,18 @@ var lang = "en";
     if (ssStars && !calm && drawStars) {
       var kids = ssStars.children;
       var physSteps = dt > 0.02 ? 3 : 1, physH = dt / physSteps; /* v99 substep under hitches */
-      var idamp = Math.exp(-physH * 6.3); /* v94 once per frame, was per star */
+      var idamp = Math.exp(-physH * 4.0); /* v94 once per frame, was per star */
       for (var ki = 0; ki < kids.length; ki++) {
         var el = kids[ki];
         if (el._hx === undefined) continue;
         var px = el._hx * ringR + el._ox, py = el._hy * ringR + el._oy;
-        var fx = -el._ox * 4.5, fy = -el._oy * 4.5;
+        var fx = -el._ox * 2.2, fy = -el._oy * 2.2;
         for (var hj = 0; hj < hands.length; hj++) {
           var hsd = segDist(px, py, hands[hj].tx, hands[hj].ty);
           if (hsd.d < hands[hj].rad62 && hsd.d > 0.01) {
             var hf = (1 - hsd.d / hands[hj].rad62);
-            fx += hsd.dx / hsd.d * hf * hf * 2600;
-            fy += hsd.dy / hsd.d * hf * hf * 2600;
+            fx += hsd.dx / hsd.d * hf * hf * 650;
+            fy += hsd.dy / hsd.d * hf * hf * 650;
           }
         }
         /* v97 centre stars flee the mouse/finger too, spring home */
@@ -446,7 +446,7 @@ var lang = "en";
       st.ovx = Math.max(-260, Math.min(260, (st.ovx + fx * dt) * damp));
       st.ovy = Math.max(-260, Math.min(260, (st.ovy + fy * dt) * damp));
       st.ox += st.ovx * dt; st.oy += st.ovy * dt;
-      var tw = .72 + .28 * Math.sin(t * 1.7 + st.tw);
+      var tw = .88 + .12 * Math.sin(t * 1.1 + st.tw);
       ringCtx.globalAlpha = Math.max(0, Math.min(1, st.o * tw * (1 + charge.burst * .6)));
       ringCtx.fillStyle = "#fff";
       ringCtx.beginPath();

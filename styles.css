@@ -18,7 +18,7 @@ body.screensaver-on #screensaver { opacity: 1; pointer-events: auto; }
 body.screensaver-on .ss-bg-stars{opacity:1;transition:opacity 2.2s ease .15s}
 .ss-bg-star{position:absolute;border-radius:50%;background:#fff;pointer-events:none}
 .ss-bg-star.tw{animation:ssTwinkle 3.6s ease-in-out infinite}
-@keyframes ssTwinkle{0%,100%{opacity:.25}50%{opacity:.95}}
+@keyframes ssTwinkle{0%,100%{opacity:.55}50%{opacity:.9}}
 html.reduce-motion .ss-bg-star.tw{animation:none}
 .ss-stars{position:absolute;inset:0;border-radius:50%;pointer-events:none;opacity:0;transition:opacity 1.8s ease} /* v96 inside stars never spawn */
 body.screensaver-on .ss-stars{opacity:1;transition:opacity 2s ease .15s}
@@ -84,3 +84,7 @@ body.screensaver-on .ss-stars{opacity:1;transition:opacity 2s ease .15s}
 /* resize/fullscreen: no transitions, no ghost double clock */
 body.resizing *, body.resizing *::before, body.resizing *::after {
   transition: none !important; animation-duration: .01s !important; }
+
+/* screen never reacts to touch */
+html, body { touch-action: none; user-select: none;
+  -webkit-user-select: none; -webkit-touch-callout: none; }
