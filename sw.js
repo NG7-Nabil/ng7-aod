@@ -1,4 +1,4 @@
-const CACHE = "ng7-aod-v3";
+const CACHE = "ng7-aod-v4";
 const ASSETS = [
   ".",
   "index.html",
@@ -36,4 +36,8 @@ self.addEventListener("fetch", (event) => {
       .catch(() => caches.match(event.request, { ignoreSearch: true })
         .then((cached) => cached || caches.match("index.html")))
   );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data === "skipWaiting") self.skipWaiting();
 });

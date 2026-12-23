@@ -505,20 +505,48 @@ var lang = "en";
     if (!document.hidden) requestWake();
   });
   var hint = document.getElementById("hint");
+  var toast = document.createElement("div");
+  toast.id = "toast";
+  document.body.appendChild(toast);
+  var toastTimer = null;
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 2600);
+  }
+  function checkUpdate() {
+    var reg = window.__aodReg;
+    if (!reg) { showToast("التحديث غير متاح هنا"); return; }
+    showToast("جاري البحث عن تحديث…");
+    reg.update().then(function () {
+      if (reg.installing || reg.waiting) {
+        showToast("وجدت تحديث، جاري التثبيت…");
+        if (reg.waiting) reg.waiting.postMessage("skipWaiting");
+        /* controllerchange reloads the app automatically */
+        setTimeout(function () { location.reload(); }, 3500); /* fallback */
+      } else {
+        showToast("أنت على آخر نسخة ✓");
+      }
+    }).catch(function () { showToast("ما قدرت أبحث، تأكد من النت"); });
+  }
   setTimeout(function () { hint.classList.add("gone"); }, 6000);
-  var lastTap = 0;
+  var tapCount = 0, tapTimer = null;
   document.addEventListener("pointerdown", function (e) {
     ssPointerPos(e);
     requestWake();
-    var now = Date.now();
-    if (now - lastTap < 350) {
-      if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
-      lastTap = 0;
-    } else {
-      lastTap = now;
-      if (!document.fullscreenElement && document.documentElement.requestFullscreen)
-        document.documentElement.requestFullscreen().catch(function () {});
-    }
+    tapCount++;
+    clearTimeout(tapTimer);
+    tapTimer = setTimeout(function () {
+      var n = tapCount; tapCount = 0;
+      if (n === 2) {           /* double tap: fullscreen on/off */
+        if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
+        else if (document.documentElement.requestFullscreen)
+          document.documentElement.requestFullscreen().catch(function () {});
+      } else if (n >= 3) {     /* triple tap: check for update */
+        checkUpdate();
+      }
+    }, 420);
   });
   document.addEventListener("pointermove", function (e) { ssPointerPos(e); }, { passive: true });
   document.addEventListener("pointerup", function () {
@@ -552,12 +580,7 @@ var lang = "en";
       location.reload(); /* new version took over: load it automatically */
     });
     navigator.serviceWorker.register("sw.js").then(function (reg) {
-      var check = function () { reg.update().catch(function () {}); };
-      setInterval(check, 15 * 60 * 1000);       /* every 15 min */
-      document.addEventListener("visibilitychange", function () {
-        if (!document.hidden) check();          /* and whenever reopened */
-      });
-      check();
+      window.__aodReg = reg; /* no automatic checks: triple-tap checks */
     }).catch(function () {});
   }
 

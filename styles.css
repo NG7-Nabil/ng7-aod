@@ -77,3 +77,12 @@ body.screensaver-on .ss-stars{opacity:1;transition:opacity 2s ease .15s}
 @keyframes chargePulse {
   0%,100% { box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 0 14px rgba(255,255,255,.16), 0 14px 34px rgba(0,0,0,.45); }
   50% { box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 0 34px rgba(255,255,255,.38), 0 14px 34px rgba(0,0,0,.45); } }
+
+#toast { position: fixed; left: 50%; z-index: 90; pointer-events: none;
+  bottom: calc(34px + env(safe-area-inset-bottom));
+  transform: translateX(-50%) translateY(14px); opacity: 0;
+  padding: 11px 24px; border-radius: 999px; color: #fff; font-size: 15px;
+  background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.42);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  transition: opacity .45s ease, transform .45s ease; white-space: nowrap; }
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
