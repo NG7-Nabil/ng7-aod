@@ -335,7 +335,7 @@ var lang = "en";
     charge.burst = bt >= 1 ? 0 : Math.pow(1 - bt, 2);
     /* faint full track + energy arc showing the real level */
     if (charge.on) {
-      var R = ringR * 1.065;
+      var R = ringR * 0.955;
       ringCtx.lineWidth = 2;
       ringCtx.strokeStyle = "rgba(255,255,255,.10)";
       ringCtx.beginPath(); ringCtx.arc(cx, cy, R, 0, 6.2832); ringCtx.stroke();
@@ -465,7 +465,7 @@ var lang = "en";
     var steps = [[0,0],[3,1],[-2,3],[2,-3],[-3,-1],[1,2],[-1,-2]];
     var s = steps[now.getMinutes() % steps.length];
     driftX = s[0]; driftY = s[1];
-    aodCol.style.transform = "translate(" + driftX + "px," + driftY + "px)";
+    aodCol.style.transform = "translate(calc(-50% + " + driftX + "px),calc(-50% + " + driftY + "px))";
   }
 
   /* battery / charging */
@@ -505,7 +505,6 @@ var lang = "en";
   document.addEventListener("visibilitychange", function () {
     if (!document.hidden) requestWake();
   });
-  var hint = document.getElementById("hint");
   var toast = document.createElement("div");
   toast.id = "toast";
   document.body.appendChild(toast);
@@ -531,7 +530,6 @@ var lang = "en";
       }
     }).catch(function () { showToast("ما قدرت أبحث، تأكد من النت"); });
   }
-  setTimeout(function () { hint.classList.add("gone"); }, 6000);
   var tapCount = 0, tapTimer = null, downX = 0, downY = 0;
   document.addEventListener("pointerdown", function (e) {
     requestWake();

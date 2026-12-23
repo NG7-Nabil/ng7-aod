@@ -10,7 +10,7 @@ body.screensaver-on #screensaver { opacity: 1; pointer-events: auto; }
   transform: translateZ(0); backface-visibility: hidden; }
 #screensaver{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:22px;opacity:0;pointer-events:none;transition:opacity 1.6s cubic-bezier(.22,.61,.21,1);touch-action:none;overscroll-behavior:none;background:radial-gradient(120% 90% at 50% 42%,#05070c 0%,#000 62%)} /* v96 gradual in/out; opaque once arrived, hero never shows through the face */
 /* v41 clock: only the circular liquid-glass dial, no outer frame; date above center, small NG7 below */
-.ss-clock{position:relative;width:min(92vw,86vh,540px);aspect-ratio:1}
+.ss-clock{position:relative;width:min(92vw,540px);aspect-ratio:1}
 .ss-face{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.012) 48%,rgba(0,0,0,.12)),radial-gradient(circle at 50% 38%,rgba(255,255,255,.055),rgba(255,255,255,.008) 58%,rgba(0,0,0,.20));border:1px solid rgba(255,255,255,.34);box-shadow:inset 0 2px 0 rgba(255,255,255,.9),inset 0 -2px 0 rgba(255,255,255,.18),inset 2px 0 0 rgba(255,255,255,.36),inset -2px 0 0 rgba(255,255,255,.15),inset 0 0 70px rgba(255,255,255,.05),0 40px 100px rgba(0,0,0,.6),0 0 90px rgba(215,220,230,.10)}
 .ss-face::before{content:"";position:absolute;inset:6.5%;border-radius:50%;border:1px solid rgba(255,255,255,.10);pointer-events:none}
 .ss-face::after{content:"";position:absolute;inset:15%;border-radius:50%;border:1px dashed rgba(255,255,255,.07);pointer-events:none}
@@ -40,8 +40,9 @@ body.screensaver-on .ss-stars{opacity:1;transition:opacity 2s ease .15s}
 .ss-center{position:absolute;left:50%;top:50%;width:13px;height:13px;margin:-6.5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#8f96a3 75%);box-shadow:0 0 16px rgba(255,255,255,.6),inset 0 0 3px rgba(0,0,0,.35);z-index:3}
 .ss-face .ss-glass-shine{position:absolute;inset:0;border-radius:50%;pointer-events:none;background:linear-gradient(125deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.04) 28%,transparent 46%),radial-gradient(55% 30% at 50% 0%,rgba(255,255,255,.14),transparent 70%);z-index:1}
 /* ---- AOD glue (new) ---- */
-.aod-col { display: flex; flex-direction: column; align-items: center;
-  gap: 26px; transition: transform 2.4s ease; }
+.aod-col { position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%,-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 26px; }
 .ss-digital { position: absolute; left: 8%; right: 8%; top: 22.5%;
   text-align: center; letter-spacing: .16em; font-weight: 200;
   font-size: clamp(34px, 9.6vw, 50px); line-height: 1;
@@ -62,11 +63,6 @@ body.screensaver-on .ss-stars{opacity:1;transition:opacity 2s ease .15s}
   border: 1px solid rgba(255,255,255,.45); background: rgba(255,255,255,.08);
   color: #fff; font-size: 16px; backdrop-filter: blur(8px); }
 #install:active { transform: translateX(-50%) scale(.97); }
-#hint { position: fixed; left: 0; right: 0; z-index: 80; text-align: center;
-  bottom: calc(12px + env(safe-area-inset-bottom));
-  color: rgba(255,255,255,.42); font-size: 13px; pointer-events: none;
-  transition: opacity 1.2s ease; padding: 0 16px; }
-#hint.gone { opacity: 0; }
 
 .aod-battery.charging { border-color: rgba(255,255,255,.75);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 0 26px rgba(255,255,255,.28),
