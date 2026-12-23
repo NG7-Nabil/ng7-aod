@@ -594,21 +594,33 @@ var lang = "en";
     }).catch(function () {});
   }
 
-  /* entry: clock assembles in detail, then ready */
-  document.body.classList.add("intro");
+  /* entry: clock assembles in detail, then ready — every entry */
+  function playIntro() {
+    document.body.classList.remove("intro");
+    void document.body.offsetWidth;
+    document.body.classList.add("intro");
+    startChargeBurst();
+    shockwaves.push({ t0: performance.now() + 500 });
+    var introStart = performance.now();
+    window.__introK = 0;
+    (function introSweep() {
+      var k = Math.min(1, (performance.now() - introStart) / 2100);
+      window.__introK = 1 - Math.pow(1 - k, 3);
+      if (k < 1) requestAnimationFrame(introSweep);
+    })();
+    clearTimeout(playIntro._t);
+    playIntro._t = setTimeout(function () {
+      document.body.classList.remove("intro");
+    }, 2900);
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) playIntro();
+  });
+  window.addEventListener("pageshow", playIntro);
   document.querySelectorAll(".ss-tick").forEach(function (tick, i) {
     tick.style.animationDelay = (0.25 + i * 0.014) + "s";
   });
-  startChargeBurst(); /* stars stream in and form the ring */
-  shockwaves.push({ t0: performance.now() + 500 });
-  var introStart = performance.now();
-  window.__introK = 0;
-  (function introSweep() {
-    var k = Math.min(1, (performance.now() - introStart) / 2100);
-    window.__introK = 1 - Math.pow(1 - k, 3);
-    if (k < 1) requestAnimationFrame(introSweep);
-  })();
-  setTimeout(function () { document.body.classList.remove("intro"); }, 2900);
+  playIntro();
   ringResize();
   var lastFrame = 0, lastTouch = Date.now();
   document.addEventListener("pointerdown", function () { lastTouch = Date.now(); });

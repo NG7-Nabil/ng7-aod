@@ -1,4 +1,4 @@
-const CACHE = "ng7-aod-v17";
+const CACHE = "ng7-aod-v18";
 const ASSETS = [
   ".",
   "index.html",
@@ -11,7 +11,8 @@ const ASSETS = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE).then((cache) => Promise.all(ASSETS.map((a) =>
+      fetch(a, { cache: "reload" }).then((r) => cache.put(a, r))))).then(() => self.skipWaiting())
   );
 });
 
