@@ -540,11 +540,7 @@ var lang = "en";
     clearTimeout(tapTimer);
     tapTimer = setTimeout(function () {
       var n = tapCount; tapCount = 0;
-      if (n === 2) {           /* double tap: fullscreen on/off */
-        if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
-        else if (document.documentElement.requestFullscreen)
-          document.documentElement.requestFullscreen().catch(function () {});
-      } else if (n >= 3) {     /* triple tap: check for update */
+      if (n >= 3) {            /* triple tap only: check for update */
         checkUpdate();
       }
     }, 420);
