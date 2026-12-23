@@ -638,6 +638,15 @@ var lang = "en";
   }
   requestAnimationFrame(frame);
   requestWake();
-  /* fullscreen comes from the installed app itself (manifest display:
-     fullscreen) — no JS fullscreen request on open, so no delay,
-     no Chrome toast, no transition ghost. */
+  /* true fullscreen like a real app: hide status + nav bars */
+  function goFullscreen() {
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen)
+      document.documentElement.requestFullscreen({ navigationUI: "hide" })
+        .catch(function () {
+          document.documentElement.requestFullscreen().catch(function () {});
+        });
+  }
+  goFullscreen();
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) goFullscreen();
+  });
