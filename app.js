@@ -294,7 +294,7 @@ var lang = "en";
   (function makeRing() {
     var seed = 777;
     var rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-    var N = innerWidth < 700 ? 180 : 420; /* power: fewer sprites, same circle */
+    var N = innerWidth < 700 ? 140 : 320; /* power: fewer sprites, same circle */
     for (var i = 0; i < N; i++) {
       ringStars.push({
         a: (i / N) * Math.PI * 2 + (rnd() - .5) * .05,
@@ -347,8 +347,6 @@ var lang = "en";
       ringCtx.lineWidth = 5;
       ringCtx.lineCap = "round";
       ringCtx.strokeStyle = grad;
-      ringCtx.shadowColor = "rgba(255,255,255,.85)";
-      ringCtx.shadowBlur = 18 + 18 * charge.burst;
       ringCtx.beginPath();
       ringCtx.arc(cx, cy, R, -Math.PI / 2,
         -Math.PI / 2 + Math.max(.004, charge.level) * Math.PI * 2);
@@ -357,11 +355,12 @@ var lang = "en";
       /* comet head racing along the arc while charging */
       var ca = -Math.PI / 2 + ((t * .55) % 1) * Math.max(.004, charge.level) * Math.PI * 2;
       var hx2 = cx + Math.cos(ca) * R, hy2 = cy + Math.sin(ca) * R;
-      var cg = ringCtx.createRadialGradient(hx2, hy2, 0, hx2, hy2, 16);
-      cg.addColorStop(0, "rgba(255,255,255,.95)");
-      cg.addColorStop(1, "rgba(255,255,255,0)");
-      ringCtx.fillStyle = cg;
-      ringCtx.beginPath(); ringCtx.arc(hx2, hy2, 16, 0, 6.2832); ringCtx.fill();
+      ringCtx.globalAlpha = .9;
+      ringCtx.fillStyle = "#fff";
+      ringCtx.beginPath(); ringCtx.arc(hx2, hy2, 4.5, 0, 6.2832); ringCtx.fill();
+      ringCtx.globalAlpha = .25;
+      ringCtx.beginPath(); ringCtx.arc(hx2, hy2, 11, 0, 6.2832); ringCtx.fill();
+      ringCtx.globalAlpha = 1;
       /* continuous energy flow: sparks rise from the cable point
          at the bottom of the screen up into the dial */
       if (Math.random() < .35 && flowParts.length < 55)
