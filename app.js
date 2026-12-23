@@ -511,47 +511,6 @@ var lang = "en";
   document.addEventListener("visibilitychange", function () {
     if (!document.hidden) requestWake();
   });
-  var toast = document.createElement("div");
-  toast.id = "toast";
-  document.body.appendChild(toast);
-  var toastTimer = null;
-  function showToast(msg) {
-    toast.textContent = msg;
-    toast.classList.add("show");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 2600);
-  }
-  function checkUpdate() {
-    var reg = window.__aodReg;
-    if (!reg) { showToast("التحديث غير متاح هنا"); return; }
-    showToast("جاري البحث عن تحديث…");
-    reg.update().then(function () {
-      if (reg.installing || reg.waiting) {
-        showToast("وجدت تحديث، جاري التثبيت…");
-        if (reg.waiting) reg.waiting.postMessage("skipWaiting");
-        /* controllerchange reloads the app automatically */
-        setTimeout(function () { location.reload(); }, 3500); /* fallback */
-      } else {
-        showToast("أنت على آخر نسخة ✓");
-      }
-    }).catch(function () { showToast("ما قدرت أبحث، تأكد من النت"); });
-  }
-  var tapCount = 0, tapTimer = null, downX = 0, downY = 0;
-  document.addEventListener("pointerdown", function (e) {
-    requestWake();
-    downX = e.clientX; downY = e.clientY;
-  });
-  document.addEventListener("pointerup", function (e) {
-    if (Math.abs(e.clientX - downX) + Math.abs(e.clientY - downY) > 14) return;
-    tapCount++;
-    clearTimeout(tapTimer);
-    tapTimer = setTimeout(function () {
-      var n = tapCount; tapCount = 0;
-      if (n >= 3) {            /* triple tap only: check for update */
-        checkUpdate();
-      }
-    }, 420);
-  });
   var resizeTimer = null;
   addEventListener("resize", function () {
     document.body.classList.add("resizing");
@@ -589,7 +548,7 @@ var lang = "en";
       location.reload(); /* new version took over: load it automatically */
     });
     navigator.serviceWorker.register("sw.js").then(function (reg) {
-      window.__aodReg = reg; /* no automatic checks: triple-tap checks */
+      /* offline cache only, no update checks */
     }).catch(function () {});
   }
 
