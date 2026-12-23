@@ -92,3 +92,18 @@ html, body { touch-action: none; user-select: none;
 /* ready instantly on open: no fade-in waiting */
 #screensaver, .ss-stars, .ss-bg-stars { transition: none !important; }
 .ss-stars, .ss-bg-stars { opacity: 1 !important; }
+
+/* entry animation: the clock assembles itself piece by piece */
+@keyframes faceIn { from { clip-path: circle(0% at 50% 50%); opacity: .2; }
+  to { clip-path: circle(72% at 50% 50%); opacity: 1; } }
+@keyframes riseIn { from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); } }
+@keyframes pillIn { from { opacity: 0; transform: translate(-50%,-50%) scale(.7); }
+  to { opacity: 1; transform: translate(-50%,-50%) scale(1); } }
+@keyframes tickIn { from { opacity: 0; } to { opacity: 1; } }
+body.intro .ss-face { animation: faceIn 1.5s cubic-bezier(.22,.61,.21,1) both; }
+body.intro .ss-tick { animation: tickIn .5s ease both; }
+body.intro .ss-digital { animation: riseIn .8s ease .55s both; }
+body.intro .ss-date { animation: riseIn .8s ease .8s both; }
+body.intro .ss-mark-frame { animation: pillIn .9s cubic-bezier(.22,.61,.21,1) 1.05s both; }
+body.intro .aod-battery { animation: riseIn .8s ease 1.3s both; }

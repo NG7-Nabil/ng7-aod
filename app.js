@@ -591,7 +591,13 @@ var lang = "en";
     }).catch(function () {});
   }
 
-  /* start: clock on, gradual fade-in like the site */
+  /* entry: clock assembles in detail, then ready */
+  document.body.classList.add("intro");
+  document.querySelectorAll(".ss-tick").forEach(function (tick, i) {
+    tick.style.animationDelay = (0.25 + i * 0.014) + "s";
+  });
+  startChargeBurst(); /* stars stream in and form the ring */
+  setTimeout(function () { document.body.classList.remove("intro"); }, 2400);
   ringResize();
   var lastFrame = 0, lastTouch = Date.now();
   document.addEventListener("pointerdown", function () { lastTouch = Date.now(); });
