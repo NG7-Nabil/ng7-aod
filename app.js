@@ -449,32 +449,14 @@ var lang = "en";
       st.ovx = Math.max(-260, Math.min(260, (st.ovx + fx * dt) * damp));
       st.ovy = Math.max(-260, Math.min(260, (st.ovy + fy * dt) * damp));
       st.ox += st.ovx * dt; st.oy += st.ovy * dt;
-      /* entry: same stars stream up from below into their orbit, never vanish */
-      var ik = window.__introK === undefined ? 1 : window.__introK;
-      var rise = (1 - ik) * (H * .62);
-      var swayX = Math.sin(st.tw + ik * 3) * (1 - ik) * 26;
       var tw = .88 + .12 * Math.sin(t * 1.1 + st.tw);
       ringCtx.globalAlpha = Math.max(0, Math.min(1, st.o * tw * (1 + charge.burst * .6)));
       ringCtx.fillStyle = "#fff";
       ringCtx.beginPath();
-      ringCtx.arc(hx + st.ox + swayX, hy + st.oy + rise, st.s / 2, 0, 6.2832);
+      ringCtx.arc(hx + st.ox, hy + st.oy, st.s / 2, 0, 6.2832);
       ringCtx.fill();
     }
     ringCtx.globalAlpha = 1;
-    /* entry: frame builds from midnight, one full cycle */
-    var fk = window.__introK === undefined ? 1 : window.__introK;
-    if (fk < 1) {
-      ringCtx.lineWidth = 2.5; ringCtx.lineCap = "round";
-      ringCtx.strokeStyle = "rgba(255,255,255,.9)";
-      ringCtx.beginPath();
-      ringCtx.arc(cx, cy, ringR * 1.005, -Math.PI / 2, -Math.PI / 2 + fk * Math.PI * 2);
-      ringCtx.stroke();
-      var ha = -Math.PI / 2 + fk * Math.PI * 2;
-      ringCtx.fillStyle = "#fff";
-      ringCtx.beginPath();
-      ringCtx.arc(cx + Math.cos(ha) * ringR * 1.005, cy + Math.sin(ha) * ringR * 1.005, 4, 0, 6.2832);
-      ringCtx.fill();
-    }
     drawCharging(nowMs, cx, cy);
   }
 
@@ -581,19 +563,17 @@ var lang = "en";
     document.body.classList.remove("intro");
     void document.body.offsetWidth;
     document.body.classList.add("intro");
-    startChargeBurst();
-    shockwaves.push({ t0: performance.now() + 500 });
     var introStart = performance.now();
     window.__introK = 0;
     (function introSweep() {
-      var k = Math.min(1, (performance.now() - introStart) / 2100);
+      var k = Math.min(1, (performance.now() - introStart) / 1400);
       window.__introK = 1 - Math.pow(1 - k, 3);
       if (k < 1) requestAnimationFrame(introSweep);
     })();
     clearTimeout(playIntro._t);
     playIntro._t = setTimeout(function () {
       document.body.classList.remove("intro");
-    }, 2900);
+    }, 1600);
   }
   document.addEventListener("visibilitychange", function () {
     if (!document.hidden) playIntro();
