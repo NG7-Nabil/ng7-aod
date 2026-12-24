@@ -110,3 +110,10 @@ body.intro .ss-glass-shine::after { content: ""; position: absolute; top: 0; bot
 /* charging: green frame around the battery number, no word */
 .aod-battery.charging { border-color: rgba(74,222,128,.85) !important;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 0 18px rgba(74,222,128,.35) !important; }
+
+/* digital time: clearer, brighter, easier to read */
+.ss-digital { font-weight: 300 !important; letter-spacing: .12em !important;
+  font-size: clamp(38px, 10.6vw, 56px) !important;
+  background: linear-gradient(180deg, #ffffff 0%, #f4f7fc 45%, #c9d1de 80%, #ffffff 100%) !important;
+  -webkit-background-clip: text !important; background-clip: text !important;
+  filter: drop-shadow(0 0 14px rgba(255,255,255,.45)) drop-shadow(0 2px 8px rgba(0,0,0,.65)) !important; }
