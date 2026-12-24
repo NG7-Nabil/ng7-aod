@@ -423,8 +423,12 @@ var lang = "en";
     if (ringCv.width !== W || ringCv.height !== H) { ringCv.width = W; ringCv.height = H; }
     ringCtx.clearRect(0, 0, W, H);
     if (!ssClockEl || !ringR) return;
-    var rect = ssClockEl.getBoundingClientRect();
-    var cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+    if (!drawCompanion._r || drawCompanion._w !== W || drawCompanion._h !== H) {
+      drawCompanion._r = ssClockEl.getBoundingClientRect();
+      drawCompanion._w = W; drawCompanion._h = H;
+    }
+    var rect = drawCompanion._r;
+    var cx = rect.left + rect.width / 2 + driftX, cy = rect.top + rect.height / 2 + driftY;
     var t = nowMs / 1000;
     for (var i = 0; i < ringStars.length; i++) {
       var st = ringStars[i];
@@ -607,9 +611,9 @@ var lang = "en";
     /* smoothness first: ~60fps always, 30fps only in idle saver
        (unplugged + untouched 45s). Hidden tab: rAF pauses itself. */
     var idleSaver = !charge.on && Date.now() - lastTouch > 45000;
-    var minGap = idleSaver ? 32 : 15;
+    var minGap = idleSaver ? 32 : 0; /* every refresh: 60/120Hz, no skipped frames */
     if (ts - lastFrame < minGap) return;
-    var rawDt = Math.min(0.05, lastFrame ? (ts - lastFrame) / 1000 : 0.016);
+    var rawDt = Math.min(0.033, lastFrame ? (ts - lastFrame) / 1000 : 0.016);
     frame._dt = frame._dt ? frame._dt + (rawDt - frame._dt) * 0.35 : rawDt;
     var dt = frame._dt;
     lastFrame = ts;
