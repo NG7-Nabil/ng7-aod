@@ -3,6 +3,9 @@
    Glue around it is new: prefs/lang stubs, companion ring canvas,
    battery, wake lock, fullscreen, install prompt, service worker. */
 "use strict";
+/* error handling: never let one failure stop the clock */
+window.addEventListener("error", function (e) { e.preventDefault(); });
+window.addEventListener("unhandledrejection", function (e) { e.preventDefault(); });
 var prefs = { clockStars: true, reduceMotion: false };
 var lang = "en";
   var ssEl = document.getElementById("screensaver");
