@@ -1,4 +1,4 @@
-const CACHE = "ng7-aod-v23";
+const CACHE = "ng7-aod-v24";
 const ASSETS = [
   ".",
   "index.html",

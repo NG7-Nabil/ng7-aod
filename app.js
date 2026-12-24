@@ -476,8 +476,7 @@ var lang = "en";
     charge.seen = true;
     var pct = Math.round(b.level * 100);
     bolt.hidden = !b.charging;
-    batteryText.textContent = pct + "%" +
-      (b.charging ? (pct >= 100 ? " · ممتلئ" : " · يشحن") : "");
+    batteryText.textContent = pct + "%" + (pct >= 100 && b.charging ? " · ممتلئ" : "");
     try { localStorage.setItem("ng7-aod-battery", batteryText.textContent); } catch (e) {}
   }
   try {

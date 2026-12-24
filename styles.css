@@ -106,3 +106,7 @@ body.intro .aod-battery { animation: riseIn .8s ease 1.3s both; }
 body.intro .ss-glass-shine::after { content: ""; position: absolute; top: 0; bottom: 0;
   left: 0; width: 45%; background: linear-gradient(90deg, transparent,
   rgba(255,255,255,.20), transparent); animation: glassSweep 1.6s ease .7s both; }
+
+/* charging: green frame around the battery number, no word */
+.aod-battery.charging { border-color: rgba(74,222,128,.85) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 0 18px rgba(74,222,128,.35) !important; }
