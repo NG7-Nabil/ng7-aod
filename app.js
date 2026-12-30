@@ -24,16 +24,12 @@ var lang = "en";
     for (var bi = 0; bi < 160; bi++) {
       var bstar = document.createElement("i");
       var bsz = brnd() < 0.10 ? 2.5 : brnd() < 0.38 ? 1.7 : 1.1;
-      bstar.className = "ss-bg-star" + (bi % 4 === 0 ? " tw" : "");
+      bstar.className = "ss-bg-star";
       bstar.style.left = (brnd() * 100).toFixed(2) + "%";
       bstar.style.top = (brnd() * 100).toFixed(2) + "%";
       bstar.style.width = bsz + "px"; bstar.style.height = bsz + "px";
       bstar.style.opacity = (0.35 + brnd() * 0.65).toFixed(2);
       if (bsz > 2) bstar.style.boxShadow = "0 0 7px rgba(255,255,255,.85)";
-      if (bi % 4 === 0) {
-        bstar.style.animationDelay = (brnd() * 3.6).toFixed(2) + "s";
-        bstar.style.animationDuration = (2.8 + brnd() * 2.4).toFixed(2) + "s";
-      }
       ssBgStars.appendChild(bstar);
     }
   }
@@ -154,7 +150,7 @@ var lang = "en";
     if (ssStars && !calm && drawStars) {
       var kids = ssStars.children;
       var physSteps = dt > 0.02 ? 3 : 1, physH = dt / physSteps; /* v99 substep under hitches */
-      var idamp = Math.exp(-physH * 4.0); /* v94 once per frame, was per star */
+      var idamp = Math.exp(-physH * 7.0); /* stronger damping: no tremble */ /* v94 once per frame, was per star */
       for (var ki = 0; ki < kids.length; ki++) {
         var el = kids[ki];
         if (el._hx === undefined) continue;
@@ -164,8 +160,8 @@ var lang = "en";
           var hsd = segDist(px, py, hands[hj].tx, hands[hj].ty);
           if (hsd.d < hands[hj].rad62 && hsd.d > 0.01) {
             var hf = (1 - hsd.d / hands[hj].rad62);
-            fx += hsd.dx / hsd.d * hf * hf * 650;
-            fy += hsd.dy / hsd.d * hf * hf * 650;
+            fx += hsd.dx / hsd.d * hf * hf * 260;
+            fy += hsd.dy / hsd.d * hf * hf * 260;
           }
         }
         /* v97 centre stars flee the mouse/finger too, spring home */
@@ -181,7 +177,7 @@ var lang = "en";
           el._ox += fx * physH; el._oy += fy * physH;
           el._ox *= idamp; el._oy *= idamp; /* v76 same feel at any fps */
         }
-        var qx = Math.round(el._ox * 20) / 20, qy = Math.round(el._oy * 20) / 20;
+        var qx = Math.round(el._ox * 4) / 4, qy = Math.round(el._oy * 4) / 4;
         if (el._qx !== qx || el._qy !== qy) {
           el._qx = qx; el._qy = qy;
           el.style.transform = (qx || qy)
@@ -291,6 +287,15 @@ var lang = "en";
   var ringCv = document.getElementById("ringFront");
   var ringCtx = ringCv.getContext("2d");
   var ringStars = [];
+  var starSprite = document.createElement("canvas");
+  starSprite.width = starSprite.height = 64;
+  (function(){ var g=starSprite.getContext("2d");
+    var gr=g.createRadialGradient(32,32,0,32,32,32);
+    gr.addColorStop(0,"rgba(255,255,255,1)");
+    gr.addColorStop(.25,"rgba(255,255,255,.85)");
+    gr.addColorStop(.55,"rgba(230,236,248,.28)");
+    gr.addColorStop(1,"rgba(230,236,248,0)");
+    g.fillStyle=gr; g.fillRect(0,0,64,64); })();
   (function makeRing() {
     var seed = 777;
     var rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -306,7 +311,7 @@ var lang = "en";
       });
     }
   })();
-  var driftX = 0, driftY = 0, lastDriftMin = -1;
+  var driftX = 0, driftY = 0, driftTX = 0, driftTY = 0, lastDriftMin = -1;
 
   /* ---- charging animation (option 1: star burst + energy ring) ---- */
   var charge = { on: false, level: 0, burst: 0, burstAt: 0, seen: false };
@@ -315,7 +320,7 @@ var lang = "en";
     charge.burst = 1; charge.burstAt = performance.now();
     shockwaves.push({ t0: performance.now() });
     setTimeout(function () { shockwaves.push({ t0: performance.now() }); }, 260);
-    for (var i = 0; i < 150; i++) {
+    for (var i = 0; i < 80; i++) {
       burstParts.push({
         a: Math.random() * Math.PI * 2,
         delay: Math.random() * 900,
@@ -340,10 +345,16 @@ var lang = "en";
       ringCtx.strokeStyle = "rgba(255,255,255,.10)";
       ringCtx.beginPath(); ringCtx.arc(cx, cy, R, 0, 6.2832); ringCtx.stroke();
       var pulse = .9 + .1 * Math.sin(t * 2.6);
-      var grad = ringCtx.createLinearGradient(cx - R, cy, cx + R, cy);
-      grad.addColorStop(0, "rgba(190,198,212," + (.75 * pulse) + ")");
-      grad.addColorStop(.5, "rgba(255,255,255," + pulse + ")");
-      grad.addColorStop(1, "rgba(215,220,230," + (.8 * pulse) + ")");
+      var gk = Math.round(cx)+":"+Math.round(cy)+":"+Math.round(R);
+      if (drawCharging._gk !== gk) {
+        drawCharging._gk = gk;
+        var g = ringCtx.createLinearGradient(cx - R, cy, cx + R, cy);
+        g.addColorStop(0, "rgba(190,198,212,.72)");
+        g.addColorStop(.5, "rgba(255,255,255,.95)");
+        g.addColorStop(1, "rgba(215,220,230,.76)");
+        drawCharging._grad = g;
+      }
+      var grad = drawCharging._grad;
       ringCtx.lineWidth = 5;
       ringCtx.lineCap = "round";
       ringCtx.strokeStyle = grad;
@@ -405,7 +416,7 @@ var lang = "en";
       var u = 1 - e;
       var bx = u * u * sx + 2 * u * e * mx + e * e * tx;
       var by = u * u * sy + 2 * u * e * my + e * e * ty;
-      var e2 = 1 - Math.pow(1 - Math.max(0, k - .07), 3), u2 = 1 - e2;
+      var e2 = 1 - Math.pow(1 - Math.max(0, k - .025), 3), u2 = 1 - e2;
       var px2 = u2 * u2 * sx + 2 * u2 * e2 * mx + e2 * e2 * tx;
       var py2 = u2 * u2 * sy + 2 * u2 * e2 * my + e2 * e2 * ty;
       ringCtx.globalAlpha = Math.sin(Math.min(1, k) * Math.PI) * .55;
@@ -420,7 +431,13 @@ var lang = "en";
   }
   function drawCompanion(nowMs, dt) {
     var W = innerWidth, H = innerHeight;
-    if (ringCv.width !== W || ringCv.height !== H) { ringCv.width = W; ringCv.height = H; }
+    var dpr = 1; /* DPR scaling made tiny stars tremble on POCO */
+    if (ringCv.width !== Math.round(W*dpr) || ringCv.height !== Math.round(H*dpr)) {
+      ringCv.width = Math.round(W*dpr); ringCv.height = Math.round(H*dpr);
+      ringCv.style.width = W+"px"; ringCv.style.height = H+"px";
+      drawCompanion._r = null;
+    }
+    ringCtx.setTransform(dpr,0,0,dpr,0,0);
     ringCtx.clearRect(0, 0, W, H);
     if (!ssClockEl || !ringR) return;
     if (!drawCompanion._r || drawCompanion._w !== W || drawCompanion._h !== H) {
@@ -449,12 +466,10 @@ var lang = "en";
       st.ovx = Math.max(-260, Math.min(260, (st.ovx + fx * dt) * damp));
       st.ovy = Math.max(-260, Math.min(260, (st.ovy + fy * dt) * damp));
       st.ox += st.ovx * dt; st.oy += st.ovy * dt;
-      var tw = .88 + .12 * Math.sin(t * 1.1 + st.tw);
+      var tw = 1; /* no twinkle: it read as trembling */
       ringCtx.globalAlpha = Math.max(0, Math.min(1, st.o * tw * (1 + charge.burst * .6)));
-      ringCtx.fillStyle = "#fff";
-      ringCtx.beginPath();
-      ringCtx.arc(hx + st.ox, hy + st.oy, st.s / 2, 0, 6.2832);
-      ringCtx.fill();
+      var sd = Math.max(3, st.s * 3.2);
+      ringCtx.drawImage(starSprite, hx + st.ox - sd/2, hy + st.oy - sd/2, sd, sd);
     }
     ringCtx.globalAlpha = 1;
     drawCharging(nowMs, cx, cy);
@@ -463,12 +478,16 @@ var lang = "en";
   /* burn-in drift: whole column moves a few px each minute */
   var aodCol = document.getElementById("aodCol");
   function updateDrift(now) {
+    /* stars glide to the drift target over ~10s, never jump */
+    driftX += (driftTX - driftX) * 0.004;
+    driftY += (driftTY - driftY) * 0.004;
+    if (Math.abs(driftTX-driftX) > 0.01 || Math.abs(driftTY-driftY) > 0.01)
+      aodCol.style.transform = "translate3d(calc(-50% + " + driftX.toFixed(2) + "px),calc(-50% + " + driftY.toFixed(2) + "px),0)";
     if (now.getMinutes() === lastDriftMin) return;
     lastDriftMin = now.getMinutes();
     var steps = [[0,0],[3,1],[-2,3],[2,-3],[-3,-1],[1,2],[-1,-2]];
     var s = steps[now.getMinutes() % steps.length];
-    driftX = s[0]; driftY = s[1];
-    aodCol.style.transform = "translate(calc(-50% + " + driftX + "px),calc(-50% + " + driftY + "px))";
+    driftTX = s[0]; driftTY = s[1]; /* target only; applied every frame below */
   }
 
   /* battery / charging */
@@ -476,14 +495,14 @@ var lang = "en";
   var bolt = document.getElementById("bolt");
   function showBattery(b) {
     var wasCharging = charge.on;
-    charge.on = !!b.charging;
+    charge.on = !!b.charging && Math.round(b.level * 100) < 100; /* full = not actively charging */
     charge.level = b.level;
     document.getElementById("batteryPill").classList.toggle("charging", charge.on);
     if (charge.on && (!wasCharging || !charge.seen)) startChargeBurst();
     charge.seen = true;
     var pct = Math.round(b.level * 100);
-    bolt.hidden = !b.charging;
-    batteryText.textContent = pct + "%" + (pct >= 100 && b.charging ? " · ممتلئ" : "");
+    bolt.hidden = !charge.on;
+    batteryText.textContent = pct + "%" + (pct >= 100 ? " · ممتلئ" : "");
     try { localStorage.setItem("ng7-aod-battery", batteryText.textContent); } catch (e) {}
   }
   try {
@@ -520,7 +539,7 @@ var lang = "en";
   var resizeTimer = null;
   addEventListener("resize", function () {
     document.body.classList.add("resizing");
-    ssRect = null; ringResize();
+    ssRect = null; drawCompanion._r = null; ringResize();
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function () {
       document.body.classList.remove("resizing");
@@ -566,14 +585,27 @@ var lang = "en";
     var introStart = performance.now();
     window.__introK = 0;
     (function introSweep() {
-      var k = Math.min(1, (performance.now() - introStart) / 1400);
-      window.__introK = 1 - Math.pow(1 - k, 3);
+      var k = Math.min(1, (performance.now() - introStart) / 2400);
+      window.__introK = k < .5 ? 4*k*k*k : 1 - Math.pow(-2*k+2, 3)/2;
       if (k < 1) requestAnimationFrame(introSweep);
-    })();
+    
+  /* double-tap in the SAME spot exits the app (Android double-tap slop) */
+  var lastTap = 0, lastX = -9999, lastY = -9999;
+  document.addEventListener("pointerup", function (e) {
+    var now = Date.now();
+    var dx = e.clientX - lastX, dy = e.clientY - lastY;
+    if (now - lastTap < 350 && dx * dx + dy * dy < 48 * 48 && window.NG7Native) {
+      document.body.style.transition = "opacity .15s";
+      document.body.style.opacity = "0";
+      NG7Native.exit();
+    }
+    lastTap = now; lastX = e.clientX; lastY = e.clientY;
+  });
+})();
     clearTimeout(playIntro._t);
     playIntro._t = setTimeout(function () {
       document.body.classList.remove("intro");
-    }, 1600);
+    }, 2800);
   }
   document.addEventListener("visibilitychange", function () {
     if (!document.hidden) playIntro();
@@ -586,12 +618,14 @@ var lang = "en";
   ringResize();
   var lastFrame = 0, lastTouch = Date.now();
   document.addEventListener("pointerdown", function () { lastTouch = Date.now(); });
+  document.addEventListener("pointermove", function () { lastTouch = Date.now(); }, { passive: true });
   function frame(ts) {
     requestAnimationFrame(frame);
+    if (document.hidden) return;
     /* smoothness first: ~60fps always, 30fps only in idle saver
        (unplugged + untouched 45s). Hidden tab: rAF pauses itself. */
-    var idleSaver = !charge.on && Date.now() - lastTouch > 45000;
-    var minGap = idleSaver ? 32 : 0; /* every refresh: 60/120Hz, no skipped frames */
+    var idleSaver = Date.now() - lastTouch > 20000 && !document.body.classList.contains('intro');
+    var minGap = idleSaver ? 33.333 : 0; /* every refresh: 60/120Hz, no skipped frames */
     if (ts - lastFrame < minGap) return;
     var rawDt = Math.min(0.033, lastFrame ? (ts - lastFrame) / 1000 : 0.016);
     frame._dt = frame._dt ? frame._dt + (rawDt - frame._dt) * 0.35 : rawDt;

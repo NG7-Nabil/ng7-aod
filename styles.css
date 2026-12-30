@@ -17,10 +17,7 @@ body.screensaver-on #screensaver { opacity: 1; pointer-events: auto; }
 .ss-bg-stars{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.8s ease} /* v97 stars fill the clock background, gradual in/out */
 body.screensaver-on .ss-bg-stars{opacity:1;transition:opacity 2.2s ease .15s}
 .ss-bg-star{position:absolute;border-radius:50%;background:#fff;pointer-events:none}
-.ss-bg-star.tw{animation:ssTwinkle 3.6s ease-in-out infinite}
-@keyframes ssTwinkle{0%,100%{opacity:.55}50%{opacity:.9}}
-html.reduce-motion .ss-bg-star.tw{animation:none}
-.ss-stars{position:absolute;inset:0;border-radius:50%;pointer-events:none;opacity:0;transition:opacity 1.8s ease} /* v96 inside stars never spawn */
+html.reduce-motion .ss-stars{position:absolute;inset:0;border-radius:50%;pointer-events:none;opacity:0;transition:opacity 1.8s ease} /* v96 inside stars never spawn */
 body.screensaver-on .ss-stars{opacity:1;transition:opacity 2s ease .15s}
 .ss-star{position:absolute;border-radius:50%;background:#fff;pointer-events:none}
 .ss-date{position:absolute;left:12%;right:12%;top:35%;text-align:center;letter-spacing:.14em;text-transform:uppercase;font-size:clamp(10px,2.4vw,14px);font-weight:600;color:rgba(255,255,255,.82);text-shadow:0 0 14px rgba(255,255,255,.25);pointer-events:none}
@@ -90,14 +87,11 @@ html, body { touch-action: none; user-select: none;
   to { clip-path: circle(72% at 50% 50%); opacity: 1; } }
 @keyframes riseIn { from { opacity: 0; transform: translateY(16px); }
   to { opacity: 1; transform: translateY(0); } }
-@keyframes pillIn { from { opacity: 0; transform: translate(-50%,-30%); }
-  to { opacity: 1; transform: translate(-50%,-50%); } }
 @keyframes tickIn { from { opacity: 0; } to { opacity: 1; } }
 body.intro .ss-face { animation: faceIn 1.9s cubic-bezier(.22,.61,.21,1) both; }
 body.intro .ss-tick { animation: tickIn .5s ease both; }
 body.intro .ss-digital { animation: riseIn .8s ease .55s both; }
 body.intro .ss-date { animation: riseIn .8s ease .8s both; }
-body.intro .ss-mark-frame { animation: pillIn .9s cubic-bezier(.22,.61,.21,1) 1.05s both; }
 body.intro .aod-battery { animation: riseIn .8s ease 1.3s both; }
 
 /* luxury light sweep across the glass during entry */
@@ -122,3 +116,62 @@ body.intro .ss-glass-shine::after { content: ""; position: absolute; top: 0; bot
 body.intro .ss-face, body.intro .ss-digital, body.intro .ss-date,
 body.intro .ss-mark-frame, body.intro .aod-battery {
   animation-timing-function: cubic-bezier(.16,1,.3,1) !important; }
+
+/* calm entry: gentle stagger, fade+rise, nothing pops */
+body.intro .ss-face { animation-duration: 1.6s !important; }
+body.intro .ss-digital { animation: riseIn 1s cubic-bezier(.16,1,.3,1) .45s both !important; }
+body.intro .ss-date { animation: riseIn 1s cubic-bezier(.16,1,.3,1) .65s both !important; }
+body.intro .aod-battery { animation: riseIn 1s cubic-bezier(.16,1,.3,1) 1.15s both !important; }
+body.intro .ss-tick { animation-duration: .7s !important; }
+
+.ss-mark-frame { opacity: 1 !important; animation: none !important; }
+
+/* logo pill: semi-opaque fallback, never transparent/dark at entry */
+.ss-mark-frame { background: rgba(18,20,26,.72) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.ss-mark { opacity: 1 !important; filter: contrast(1.07) brightness(1.12) !important; }
+
+/* digital time: luxury silver, calm glow, cheaper paint */
+.ss-digital { font-weight: 250 !important; letter-spacing: .14em !important;
+  font-variant-numeric: tabular-nums !important;
+  background: linear-gradient(180deg,#ffffff 0%,#eef2f8 38%,#b9c2d1 72%,#e6ebf3 100%) !important;
+  -webkit-background-clip: text !important; background-clip: text !important;
+  filter: drop-shadow(0 0 10px rgba(255,255,255,.35)) !important; }
+
+.ss-hand { backface-visibility: hidden; }
+.ss-clock, .ss-face { transform: translateZ(0); }
+
+/* entry v53: one timeline, transform+opacity only, tight stagger */
+body.intro .ss-face { animation: faceInSmooth 1.2s cubic-bezier(.16,1,.3,1) both !important; }
+body.intro .ss-digital { animation: riseIn .9s cubic-bezier(.16,1,.3,1) .35s both !important; }
+body.intro .ss-date { animation: riseIn .9s cubic-bezier(.16,1,.3,1) .5s both !important; }
+body.intro .aod-battery { animation: riseIn .9s cubic-bezier(.16,1,.3,1) .8s both !important; }
+
+/* لمسة NG7 glass: transparent slab, specular top edge, rim light */
+.ss-mark-frame, .aod-battery {
+  background: linear-gradient(165deg, rgba(255,255,255,.14), rgba(255,255,255,.04) 42%, rgba(255,255,255,.02) 70%, rgba(255,255,255,.09)) !important;
+  border: 1px solid rgba(255,255,255,.55) !important;
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.85),
+              inset 0 -1px 0 rgba(255,255,255,.18),
+              inset 1px 0 0 rgba(255,255,255,.28),
+              inset -1px 0 0 rgba(255,255,255,.28),
+              0 18px 40px rgba(0,0,0,.5) !important;
+  -webkit-backdrop-filter: blur(3px) saturate(1.5) brightness(1.12) !important;
+  backdrop-filter: blur(3px) saturate(1.5) brightness(1.12) !important;
+}
+.aod-battery.charging { border-color: rgba(74,222,128,.9) !important; }
+
+/* digital time: NG7 glass numerals, chrome silver, top light */
+.ss-digital { font-weight: 200 !important; letter-spacing: .18em !important;
+  background: linear-gradient(180deg,#ffffff 0%,#f7f9fc 30%,#c3ccd9 58%,#8f9aab 78%,#e8edf4 100%) !important;
+  -webkit-background-clip: text !important; background-clip: text !important;
+  filter: drop-shadow(0 1px 0 rgba(255,255,255,.35))
+          drop-shadow(0 0 16px rgba(220,228,240,.45))
+          drop-shadow(0 3px 10px rgba(0,0,0,.6)) !important; }
+
+/* no backdrop-filter: it caused frame drop + logo change after entry */
+.ss-mark-frame, .aod-battery {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  background: linear-gradient(165deg, rgba(255,255,255,.16), rgba(30,34,44,.55) 42%, rgba(16,18,24,.62) 70%, rgba(255,255,255,.10)) !important;
+}
+.ss-digital { filter: none !important; text-shadow: 0 0 18px rgba(220,228,240,.35); }
